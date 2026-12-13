@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Im Web mit Ark suchen</string>
+    <string name="widget_pins_desc">Deine angehefteten Websites, mit einem Tipp</string>
+    <string name="widget_search_name">Ark-Suche</string>
+    <string name="widget_pins_name">Angeheftete Websites von Ark</string>
+    <string name="widget_pinned">Angeheftet</string>
+    <string name="widget_pins_empty">Hefte Websites über Ark\'s Menü an, um sie hier zu sehen</string>
+    <string name="widget_search_hint">Suchen oder Adresse eingeben</string>
+    <string name="widget_private">Neuer privater Tab</string>
+    <string name="search_in_ark">In Ark suchen</string>
+    <string name="web_app">Web-App</string>
+</resources>

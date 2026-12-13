@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Sök på webben med Ark</string>
+    <string name="widget_pins_desc">Dina fästa webbplatser, ett tryck bort</string>
+    <string name="widget_search_name">Ark-sökning</string>
+    <string name="widget_pins_name">Ark fästa webbplatser</string>
+    <string name="widget_pinned">Fästa</string>
+    <string name="widget_pins_empty">Fäst webbplatser från Arks meny för att se dem här</string>
+    <string name="widget_search_hint">Sök eller skriv en adress</string>
+    <string name="widget_private">Ny privat flik</string>
+    <string name="search_in_ark">Sök i Ark</string>
+    <string name="web_app">Webbapp</string>
+</resources>

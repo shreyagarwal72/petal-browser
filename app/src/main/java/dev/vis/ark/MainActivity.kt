@@ -382,7 +382,7 @@ class MainActivity : ComponentActivity(), Host {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        Lang.apply(this, newConfig.locales[0].language)
+        Lang.apply(this, newConfig.locales[0])
         if (Engine.isReady) { Engine.runtime.configurationChanged(newConfig); Engine.applyDarkReader() }
     }
 

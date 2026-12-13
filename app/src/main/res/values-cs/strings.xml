@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Hledání na webu pomocí Arku</string>
+    <string name="widget_pins_desc">Vaše připnuté weby na jedno klepnutí</string>
+    <string name="widget_search_name">Hledání v Arku</string>
+    <string name="widget_pins_name">Připnuté weby Arku</string>
+    <string name="widget_pinned">Připnuto</string>
+    <string name="widget_pins_empty">Připněte weby z nabídky Arku, aby se zobrazily tady</string>
+    <string name="widget_search_hint">Hledejte nebo zadejte adresu</string>
+    <string name="widget_private">Nová soukromá karta</string>
+    <string name="search_in_ark">Hledat v Arku</string>
+    <string name="web_app">Webová aplikace</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">使用 Ark 搜索网页</string>
+    <string name="widget_pins_desc">你固定的网站，轻点即达</string>
+    <string name="widget_search_name">Ark 搜索</string>
+    <string name="widget_pins_name">Ark 固定网站</string>
+    <string name="widget_pinned">已固定</string>
+    <string name="widget_pins_empty">在 Ark 菜单中固定网站，即可在此查看</string>
+    <string name="widget_search_hint">搜索或输入地址</string>
+    <string name="widget_private">新建隐私标签页</string>
+    <string name="search_in_ark">在 Ark 中搜索</string>
+    <string name="web_app">网页应用</string>
+</resources>

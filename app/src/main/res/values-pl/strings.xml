@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Szukaj w sieci za pomocą Ark</string>
+    <string name="widget_pins_desc">Twoje przypięte strony, na wyciągnięcie ręki</string>
+    <string name="widget_search_name">Wyszukiwarka Ark</string>
+    <string name="widget_pins_name">Przypięte strony Ark</string>
+    <string name="widget_pinned">Przypięte</string>
+    <string name="widget_pins_empty">Przypinaj strony z menu Ark, aby zobaczyć je tutaj</string>
+    <string name="widget_search_hint">Szukaj lub wpisz adres</string>
+    <string name="widget_private">Nowa karta prywatna</string>
+    <string name="search_in_ark">Szukaj w Ark</string>
+    <string name="web_app">Aplikacja internetowa</string>
+</resources>

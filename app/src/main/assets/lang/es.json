@@ -885,5 +885,8 @@
 "Tap to update": "Toca para actualizar",
 "Update cancelled.": "Actualización cancelada.",
 "This install was signed with a different key. Uninstall it and install the APK from GitHub once.": "Esta instalación se firmó con otra clave. Desinstálala e instala una vez el APK desde GitHub.",
-"Update failed (%s)": "Error al actualizar (%s)"
+"Update failed (%s)": "Error al actualizar (%s)",
+  "Desktop": "Escritorio",
+  "Quick tile": "Acceso rápido",
+  "Two rows of tiles": "Dos filas de accesos"
 }

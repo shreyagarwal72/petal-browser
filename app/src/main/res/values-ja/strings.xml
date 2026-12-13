@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Ark でウェブを検索</string>
+    <string name="widget_pins_desc">ピン留めしたサイトに 1 タップでアクセス</string>
+    <string name="widget_search_name">Ark の検索</string>
+    <string name="widget_pins_name">Ark のピン留めサイト</string>
+    <string name="widget_pinned">ピン留め済み</string>
+    <string name="widget_pins_empty">Ark のメニューからサイトをピン留めすると、ここに表示されます</string>
+    <string name="widget_search_hint">検索またはアドレスを入力</string>
+    <string name="widget_private">新しいプライベートタブ</string>
+    <string name="search_in_ark">Ark で検索</string>
+    <string name="web_app">ウェブアプリ</string>
+</resources>

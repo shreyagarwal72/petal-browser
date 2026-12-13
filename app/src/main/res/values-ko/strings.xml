@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Ark로 웹 검색</string>
+    <string name="widget_pins_desc">고정한 사이트를 한 번에</string>
+    <string name="widget_search_name">Ark 검색</string>
+    <string name="widget_pins_name">Ark 고정 사이트</string>
+    <string name="widget_pinned">고정됨</string>
+    <string name="widget_pins_empty">Ark 메뉴에서 사이트를 고정하면 여기에 표시돼요</string>
+    <string name="widget_search_hint">검색하거나 주소를 입력하세요</string>
+    <string name="widget_private">새 비공개 탭</string>
+    <string name="search_in_ark">Ark에서 검색</string>
+    <string name="web_app">웹 앱</string>
+</resources>

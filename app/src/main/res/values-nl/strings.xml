@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Zoek op het web met Ark</string>
+    <string name="widget_pins_desc">Je vastgezette sites, met één tik</string>
+    <string name="widget_search_name">Ark-zoeken</string>
+    <string name="widget_pins_name">Vastgezette sites van Ark</string>
+    <string name="widget_pinned">Vastgezet</string>
+    <string name="widget_pins_empty">Zet sites vast via het menu van Ark om ze hier te zien</string>
+    <string name="widget_search_hint">Zoek of typ een adres</string>
+    <string name="widget_private">Nieuw privétabblad</string>
+    <string name="search_in_ark">Zoeken in Ark</string>
+    <string name="web_app">Webapp</string>
+</resources>

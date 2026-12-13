@@ -124,22 +124,46 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
 
         Spacer(Modifier.height(14.dp))
 
-        // ---- Four connected tiles
+        // ---- Quick tiles: four by default; hold one to swap it for another tool, or to use two rows of four.
         val pinned = tab != null && Prefs.isPinned(tab.url)
-        ConnectedRow(
-            listOf(
-                Triple(Sym.FormatListBulleted, "Summarize".t) { onAction(MenuAction.Summarize) },
-                Triple(if (pinned) "*" + Sym.PushPin else Sym.PushPin, if (pinned) "Unpin".t else "Pin".t) {
-                    tab?.let { t ->
-                        val now = Prefs.togglePin(t.url, t.displayTitle)
-                        Browser.host?.snack(if (now) "Pinned %s".t(t.host) else "Unpinned %s".t(t.host))
-                    }
-                },
-                Triple(Sym.FindInPage, "Find".t) { onAction(MenuAction.Find) },
-                Triple(Sym.Share, "Share".t) { tab?.let { Browser.host?.share(it.title, it.url) } },
-            ),
-            selected = { it == 1 && pinned }, height = 84.dp, iconSize = 26.dp,
+        val tools = linkedMapOf(
+            "summarize" to QuickTool(Sym.FormatListBulleted, "Summarize".t) { onAction(MenuAction.Summarize) },
+            "pin" to QuickTool(if (pinned) "*" + Sym.PushPin else Sym.PushPin, if (pinned) "Unpin".t else "Pin".t, pinned) {
+                tab?.let { t ->
+                    val now = Prefs.togglePin(t.url, t.displayTitle)
+                    Browser.host?.snack(if (now) "Pinned %s".t(t.host) else "Unpinned %s".t(t.host))
+                }
+            },
+            "find" to QuickTool(Sym.FindInPage, "Find".t) { onAction(MenuAction.Find) },
+            "share" to QuickTool(Sym.Share, "Share".t) { tab?.let { Browser.host?.share(it.title, it.url) } },
+            "translate" to QuickTool(Sym.Translate, "Translate".t) { onAction(MenuAction.Translate) },
+            "desktop" to QuickTool(if (tab?.desktop == true) "*" + Sym.DesktopWindows else Sym.DesktopWindows, "Desktop".t, tab?.desktop == true) { tab?.let { Browser.setDesktop(it, !it.desktop) } },
+            "reader" to QuickTool(if (tab?.reader == true) "*" + Sym.Description else Sym.Description, "Reader".t, tab?.reader == true) { onAction(MenuAction.Reader) },
+            "history" to QuickTool(Sym.History, "History".t) { onAction(MenuAction.History) },
+            "downloads" to QuickTool(Sym.Download, "Downloads".t) { onAction(MenuAction.Downloads) },
+            "addons" to QuickTool(Sym.Extension, "Add-ons".t) { onAction(MenuAction.Extensions) },
+            "settings" to QuickTool(Sym.Settings, "Settings".t) { onAction(MenuAction.Settings) },
+            "site" to QuickTool(Sym.Settings, "Site Settings".t) { onAction(MenuAction.SiteSettings) },
+            "private" to QuickTool(Sym.VisibilityOff, "Private".t) { onAction(MenuAction.PrivateTab) },
+            "home" to QuickTool(Sym.AddToHomeScreen, "Home".t) { onAction(MenuAction.HomeScreen) },
+            "pdf" to QuickTool(Sym.PictureAsPdf, "PDF") { onAction(MenuAction.Pdf) },
+            "print" to QuickTool(Sym.Print, "Print".t) { onAction(MenuAction.Print) },
+            "hide" to QuickTool(Sym.Block, "Hide".t) { onAction(MenuAction.Hide) },
+            "duplicate" to QuickTool(Sym.ContentCopy, "Duplicate".t) { onAction(MenuAction.Duplicate) },
+            "reopen" to QuickTool(Sym.History, "Reopen".t) { onAction(MenuAction.Reopen) },
         )
+        val quick = quickToolIds(tools.keys)
+        var editing by remember { mutableIntStateOf(-1) }
+        quick.chunked(4).forEachIndexed { r, ids ->
+            if (r > 0) Spacer(Modifier.height(2.dp))
+            ConnectedRow(
+                ids.map { id -> tools.getValue(id).let { Triple(it.icon, it.label, it.run) } },
+                selected = { tools.getValue(ids[it]).on }, height = 84.dp, iconSize = 26.dp,
+                topRow = r == 0, bottomRow = r == quick.size / 4 - 1,
+                onLongClick = { editing = r * 4 + it },
+            )
+        }
+        if (editing >= 0) QuickToolDialog(tools, quick, editing, onDismiss = { editing = -1 })
 
         Spacer(Modifier.height(6.dp))
 
@@ -268,4 +292,61 @@ private fun MenuRow(
         }
         if (trailing != null) Box { Row(verticalAlignment = Alignment.CenterVertically) { trailing() } }
     }
+}
+
+private class QuickTool(val icon: String, val label: String, val on: Boolean = false, val run: () -> Unit)
+
+private val DEFAULT_QUICK = listOf("summarize", "pin", "find", "share")
+private val DEFAULT_EXTRA = listOf("translate", "desktop", "reader", "history")
+
+private fun quickToolIds(known: Set<String>): List<String> {
+    val ids = Prefs.quickTools.split(',').filter { it in known }.distinct()
+    return if (ids.size == 4 || ids.size == 8) ids else DEFAULT_QUICK
+}
+
+/** Picks the tool for one quick tile; a tool already elsewhere in the row trades places with it. */
+@Composable
+private fun QuickToolDialog(tools: Map<String, QuickTool>, quick: List<String>, slot: Int, onDismiss: () -> Unit) {
+    val current = quick[slot]
+    fun save(ids: List<String>) { Prefs.quickTools = ids.joinToString(",") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Quick tile".t) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                tools.forEach { (id, tool) ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).clickable {
+                            val ids = quick.toMutableList()
+                            val at = ids.indexOf(id)
+                            if (at >= 0) ids[at] = current
+                            ids[slot] = id
+                            save(ids); onDismiss()
+                        }.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.RadioButton(selected = id == current, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        MIcon(tool.icon.removePrefix("*"), null, Modifier.size(22.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(tool.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        if (id in quick && id != current) Text("In use".t, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).toggleable(quick.size == 8) { two ->
+                        save(if (two) quick + DEFAULT_EXTRA.filter { it !in quick }.plus(tools.keys.filter { it !in quick && it !in DEFAULT_EXTRA }).take(4) else quick.take(4))
+                        onDismiss()
+                    }.padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Two rows of tiles".t, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(checked = quick.size == 8, onCheckedChange = null)
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Close".t) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { Prefs.quickTools = ""; onDismiss() }) { Text("Reset".t) } },
+    )
 }

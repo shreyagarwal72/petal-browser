@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Cerca sul web con Ark</string>
+    <string name="widget_pins_desc">I tuoi siti fissati, a un tocco</string>
+    <string name="widget_search_name">Ricerca di Ark</string>
+    <string name="widget_pins_name">Siti fissati di Ark</string>
+    <string name="widget_pinned">Fissati</string>
+    <string name="widget_pins_empty">Fissa siti dal menu di Ark per vederli qui</string>
+    <string name="widget_search_hint">Cerca o scrivi un indirizzo</string>
+    <string name="widget_private">Nuova scheda privata</string>
+    <string name="search_in_ark">Cerca in Ark</string>
+    <string name="web_app">App web</string>
+</resources>

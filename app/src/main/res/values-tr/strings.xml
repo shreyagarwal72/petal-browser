@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Ark ile webde ara</string>
+    <string name="widget_pins_desc">Sabitlenmiş siteleriniz, tek dokunuşla</string>
+    <string name="widget_search_name">Ark araması</string>
+    <string name="widget_pins_name">Ark sabitlenmiş siteleri</string>
+    <string name="widget_pinned">Sabitlenmiş</string>
+    <string name="widget_pins_empty">Burada görmek için siteleri Ark\'ın menüsünden sabitleyin</string>
+    <string name="widget_search_hint">Ara veya bir adres yaz</string>
+    <string name="widget_private">Yeni özel sekme</string>
+    <string name="search_in_ark">Ark\'ta ara</string>
+    <string name="web_app">Web uygulaması</string>
+</resources>

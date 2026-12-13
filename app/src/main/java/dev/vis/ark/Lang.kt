@@ -15,7 +15,11 @@ import org.json.JSONObject
  */
 object Lang {
     /** The languages there is a file for, with their own names. English needs none. */
-    val NAMES = linkedMapOf("en" to "English", "es" to "Español")
+    val NAMES = linkedMapOf(
+        "en" to "English", "cs" to "Čeština", "de" to "Deutsch", "el" to "Ελληνικά", "es" to "Español", "fr" to "Français",
+        "it" to "Italiano", "ja" to "日本語", "ko" to "한국어", "nl" to "Nederlands", "pl" to "Polski", "pt" to "Português (Brasil)",
+        "ru" to "Русский", "sv" to "Svenska", "tr" to "Türkçe", "uk" to "Українська", "zh" to "简体中文",
+    )
 
     /** The language in use. */
     var code by mutableStateOf("en")
@@ -29,9 +33,11 @@ object Lang {
      * Picks the language: the one chosen in Settings › Appearance, otherwise the phone's ([system], or the
      * app's current one). Called at start, when the phone's language changes and when the setting does.
      */
-    fun apply(ctx: Context, system: String? = null) {
+    fun apply(ctx: Context, system: java.util.Locale? = null) {
         val a = ctx.applicationContext.also { app = it }
-        val phone = system ?: a.resources.configuration.locales[0].language
+        val loc = system ?: a.resources.configuration.locales[0]
+        // Chinese is in simplified characters only: a phone set to traditional ones gets English, not those.
+        val phone = if (loc.language == "zh" && (loc.script == "Hant" || loc.country in setOf("TW", "HK", "MO"))) "en" else loc.language
         val want = Prefs.language.ifBlank { phone }.takeIf { it in NAMES } ?: "en"
         if (want == code) return
         table = if (want == "en") emptyMap() else load(a, want)

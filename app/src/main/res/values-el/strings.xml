@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Αναζήτηση στον ιστό με το Ark</string>
+    <string name="widget_pins_desc">Οι καρφιτσωμένοι ιστότοποί σας, με ένα πάτημα</string>
+    <string name="widget_search_name">Αναζήτηση Ark</string>
+    <string name="widget_pins_name">Καρφιτσωμένοι ιστότοποι Ark</string>
+    <string name="widget_pinned">Καρφιτσωμένα</string>
+    <string name="widget_pins_empty">Καρφιτσώστε ιστότοπους από το μενού του Ark για να τους δείτε εδώ</string>
+    <string name="widget_search_hint">Αναζητήστε ή γράψτε μια διεύθυνση</string>
+    <string name="widget_private">Νέα ιδιωτική καρτέλα</string>
+    <string name="search_in_ark">Αναζήτηση στο Ark</string>
+    <string name="web_app">Εφαρμογή ιστού</string>
+</resources>

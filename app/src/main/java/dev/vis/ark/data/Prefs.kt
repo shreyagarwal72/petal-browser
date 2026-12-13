@@ -60,6 +60,7 @@ object Prefs {
 
     // Appearance
     var themeMode by Pref("themeMode", 0)          // 0 system, 1 light, 2 dark
+    var quickTools by Pref("quickTools", "")       // ids of the menu's top tiles (4 or 8), "" = the default four
     var language by Pref("language", "")           // "" follows the phone; otherwise a code from Lang.NAMES
     var oled by Pref("oled", false)
     var dynamicColor by Pref("dynamicColor", true)

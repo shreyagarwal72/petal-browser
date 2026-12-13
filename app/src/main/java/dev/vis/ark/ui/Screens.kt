@@ -112,6 +112,7 @@ fun FullScreen(title: String, onBack: () -> Unit, actions: @Composable () -> Uni
 @Composable
 fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) -> Unit) {
     var engineDialog by remember { mutableStateOf(false) }
+    var langDialog by remember { mutableStateOf(false) }
     var dohDialog by remember { mutableStateOf(false) }
     var clearDialog by remember { mutableStateOf(false) }
     var fireOnDialog by remember { mutableStateOf(false) }
@@ -193,13 +194,8 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
                 }
             }
             item { ToggleRow("Hide bar while scrolling".t, Prefs.autoHideBar, 5, 7, "Slides away as you scroll down a page, back when you scroll up".t) { Prefs.autoHideBar = it } }
-            item {
-                // Ark's own language: the phone's when Ark has it, or one picked here. Languages keep their own names.
-                val codes = listOf("") + dev.vis.ark.Lang.NAMES.keys
-                ChoiceGroup("Language".t, listOf("System".t) + dev.vis.ark.Lang.NAMES.values, codes.indexOf(Prefs.language).coerceAtLeast(0), index = 6, count = 7) {
-                    Prefs.language = codes[it]; dev.vis.ark.Lang.apply(activity)
-                }
-            }
+            // Ark's own language: the phone's when Ark has it, or one picked here.
+            item { ClickRow("Language".t, dev.vis.ark.Lang.NAMES[Prefs.language] ?: "System".t, 6, 7) { langDialog = true } }
             item {
                 // Applied when the finger lifts: rescaling the whole UI mid-drag would move the slider under it.
                 var size by remember { mutableFloatStateOf(Prefs.uiScale) }
@@ -425,6 +421,22 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
             }
         }
     }
+
+    if (langDialog) AlertDialog(
+        onDismissRequest = { langDialog = false },
+        title = { Text("Language".t) },
+        text = {
+            // Each language under its own name, so it can be found from any other one.
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                (listOf("" to "System".t) + dev.vis.ark.Lang.NAMES.toList()).forEach { (code, name) ->
+                    Row(Modifier.fillMaxWidth().clip(CircleShape).selectable(selected = Prefs.language == code, role = androidx.compose.ui.semantics.Role.RadioButton) { Prefs.language = code; dev.vis.ark.Lang.apply(activity); langDialog = false }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(Prefs.language == code, null); Spacer(Modifier.width(10.dp)); Text(name)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ langDialog = false }) { Text("Done".t) } },
+    )
 
     if (engineDialog) AlertDialog(
         onDismissRequest = { engineDialog = false },

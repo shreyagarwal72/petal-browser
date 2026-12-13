@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_search_desc">Шукайте в мережі за допомогою Ark</string>
+    <string name="widget_pins_desc">Ваші закріплені сайти — на відстані одного дотику</string>
+    <string name="widget_search_name">Пошук Ark</string>
+    <string name="widget_pins_name">Закріплені сайти Ark</string>
+    <string name="widget_pinned">Закріплено</string>
+    <string name="widget_pins_empty">Закріпіть сайти в меню Ark, щоб бачити їх тут</string>
+    <string name="widget_search_hint">Пошук або введення адреси</string>
+    <string name="widget_private">Нова приватна вкладка</string>
+    <string name="search_in_ark">Пошук в Ark</string>
+    <string name="web_app">Веб-застосунок</string>
+</resources>
