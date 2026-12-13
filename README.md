@@ -50,7 +50,7 @@ Setup      Install Ark.apk and open it. Optionally set it as your default browse
 | **Arc-style layout** | Three-button bottom bar, swipe between tabs, card tab switcher, full-screen search |
 | **Firefox engine** | GeckoView, the engine inside Firefox for Android, kept up to date |
 | **Ad blocker** | uBlock Origin built in and on from the first launch |
-| **Firefox add-ons** | Search addons.mozilla.org inside Ark and see what an add-on can do before adding it |
+| **Firefox add-ons** | Search addons.mozilla.org inside Ark, see what an add-on can do before adding it, and open its panel from the menu |
 | **AI, your choice** | Summaries and *Browse for me* answers with sources; free by default, or your own OpenAI, Gemini, Claude or OpenRouter key |
 | **Spaces** | Up to five named, coloured groups of tabs, each with its own pins |
 | **Profiles** | Separate tabs, history, cookies and sign-ins for work, home, school…, each with an optional lock |
@@ -66,7 +66,7 @@ Setup      Install Ark.apk and open it. Optionally set it as your default browse
 The chrome is deliberately identical to Arc Search: a three-button bottom bar (tabs · new tab · menu), the same rounded menu sheet that slides up with a URL pill and a row of big action tiles, and the same full-screen new-tab search with pinned sites. The difference is underneath: it's a full browser.
 
 - **Bottom bar**: tap for tabs, new tab and the menu. Swipe up for the menu, swipe left/right to flick between tabs, long-press for a private tab. Optionally slides out of the way while you scroll down a page and comes back when you scroll up (Settings › Appearance).
-- **Menu sheet**: Summarize · Pin · Find · Share across the top, then Translate, Zoom, Desktop Site and Site Settings. Scroll down (or tap **More**) for History, Downloads, Add-ons, Settings, Private, Install (or Home screen), PDF, Print, Reader, Hide, Duplicate and Reopen. Hold the reload button to reload without the cache; hold the link button to copy the address without its tracking tags.
+- **Menu sheet**: Summarize · Pin · Find · Share across the top, then Translate, Zoom, Desktop Site and Site Settings. Scroll down (or tap **More**) for History, Downloads, Add-ons, Settings, Private, Install (or Home screen), PDF, Print, Reader, Hide, Duplicate and Reopen, and a button for each add-on that opens its panel. Hold the reload button to reload without the cache; hold the link button to copy the address without its tracking tags.
 - **Tab switcher**: a swipeable card deck with page previews, plus a grid view, a search across open tabs, your spaces along the top, a button that reopens the tab you just closed, and a separate private space.
 - **One field**: type an address or a few words. Ark finishes addresses from your own history as you type, and offers open tabs, history, suggestions and *Browse for me* underneath.
 
@@ -80,14 +80,14 @@ Because Ark runs on GeckoView, the things Arc can't do are just... there:
 | **Camera & mic** | `getUserMedia` for calls, QR scanners and voice |
 | **Downloads** | Progress notifications, saved to your Downloads folder; pause, resume and retry, even after Android closes Ark |
 | **File uploads** | File picker and direct camera capture for `<input type=file>` |
-| **Firefox add-ons** | Search addons.mozilla.org in Ark, see each add-on's permissions in plain words before adding it, update it, and choose whether it runs in private tabs |
+| **Firefox add-ons** | Search addons.mozilla.org in Ark, see each add-on's permissions in plain words before adding it, update it, and choose whether it runs in private tabs. Each add-on's toolbar button sits at the bottom of the menu: tap it to open the add-on's panel (uBlock Origin's power switch, element picker and zapper, Dark Reader's sliders) |
 | **Web apps** | Install any site with a web app manifest as an app with its own icon, window and splash screen |
 | **Notifications** | Web push and the Web Notifications API as real Android notifications |
 | **The rest** | WebAuthn/passkeys, password manager and autofill, fullscreen video, picture-in-picture, print, share |
 
 ## Built-in ad blocker
 
-[uBlock Origin](https://github.com/gorhill/uBlock) ships inside the app and turns itself on the first time you launch. It blocks ads, trackers, malware domains and annoyances out of the box, works in private tabs, and keeps its filter lists up to date. Turn it off or open its dashboard from **Settings › Ad blocker**.
+[uBlock Origin](https://github.com/gorhill/uBlock) ships inside the app and turns itself on the first time you launch. It blocks ads, trackers, malware domains and annoyances out of the box, works in private tabs, and keeps its filter lists up to date. Turn it off or open its dashboard from **Settings › Ad blocker**. Its panel, with the per-site power switch, the element picker and the zapper, opens from the **uBlock Origin** button at the bottom of the menu.
 
 ## AI summaries and Browse for me
 

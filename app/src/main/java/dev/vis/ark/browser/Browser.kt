@@ -240,6 +240,27 @@ object Browser {
         return t
     }
 
+    /**
+     * A tab for a page an add-on opens (its dashboard, a help page). Gecko opens the returned session and loads
+     * [url] into it itself, the same way it does for a link that opens a new tab.
+     */
+    fun adopt(url: String, select: Boolean = true): GeckoSession {
+        val t = Tab(nextId++, false, url)
+        t.space = dev.vis.ark.data.Spaces.current
+        val s = createSession(t)
+        t.session = s
+        tabs.add(t)
+        if (select) main.post { select(t) }
+        save()
+        return s
+    }
+
+    /** The tab showing [s], if it is one of Ark's tabs. */
+    fun tabOf(s: GeckoSession): Tab? = tabs.firstOrNull { it.session === s }
+
+    /** Prompts (alerts, menus, colour and file pickers) for a page that isn't a tab: an add-on's panel. */
+    fun panelPrompts(): PromptDelegate = promptDelegate(Tab(-1, false, ""))
+
     private fun parseState(raw: String?): GeckoSession.SessionState? =
         raw?.let { runCatching { GeckoSession.SessionState.fromString(it) }.getOrNull() }
 
@@ -284,15 +305,28 @@ object Browser {
         if (t.session !== s || current !== t) return
         if (s.isOpen) {
             s.setActive(true)
+            markFront(t)
             s.setPriorityHint(GeckoSession.PRIORITY_HIGH)
             if (tries > 0) viewEpoch++
         } else if (tries < 150) main.postDelayed({ whenOpen(t, s, tries + 1) }, 20)
+    }
+
+    /**
+     * Tells add-ons that [t] is the tab in front: they ask for "the active tab" (uBlock Origin's panel does, to
+     * know which site it is about). Each tab's page takes this in when it is ready, so two tabs told one after
+     * the other (a cold start that also opens a link) can end up in the wrong order. Hence it is said again when
+     * the front tab starts a page, and right before an add-on's button runs.
+     */
+    fun markFront(t: Tab? = current) {
+        if (t == null || t !== current) return
+        t.session?.takeIf { it.isOpen }?.let { Engine.runtime.webExtensionController.setTabActive(it, true) }
     }
 
     fun select(t: Tab?) {
         val old = current
         if (old != null && old !== t) old.session?.takeIf { it.isOpen }?.let {
             it.setActive(false); it.setFocused(false); it.setPriorityHint(GeckoSession.PRIORITY_DEFAULT)
+            Engine.runtime.webExtensionController.setTabActive(it, false)
         }
         current = t
         showBar()
@@ -829,6 +863,7 @@ object Browser {
                 // A new load (not the error page that just replaced a failed one) means the error is gone.
                 if (t.failedUri != null && url != t.errorPage && (url != t.failedUri || System.currentTimeMillis() - t.failedAt > 1500)) t.failedUri = null
                 dev.vis.ark.Perf.mark("pageStart $url")
+                markFront(t)
                 t.loading = true; t.progress = 8; t.blockedCount = 0; t.blockedHosts.clear(); t.offerTranslate = false
                 t.translation = null; t.reader = false; t.picking = false
                 Listen.tabChanged(t)
@@ -947,6 +982,7 @@ object Browser {
         }
 
         Engine.withHelper { ext -> attachHelper(t, s, ext) }
+        AddonActions.attach(t, s)
         return s
     }
 

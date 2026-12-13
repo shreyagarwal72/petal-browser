@@ -247,7 +247,8 @@ fun ArkRoot(activity: MainActivity) {
             if (!Browser.fullscreen && !MainActivity.inPip) Box(Modifier.fillMaxWidth().background(statusColor).windowInsetsTopHeight(WindowInsets.statusBars))
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val epoch = Browser.viewEpoch
-                val coverUp = switcher || screen != Screen.None
+                // An add-on's panel is a page of its own: only one page is ever on screen at a time.
+                val coverUp = switcher || screen != Screen.None || dev.vis.ark.browser.AddonActions.panel != null
                 val coverColor = cs.surface.toArgb()
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 val pullTrigger = with(density) { 72.dp.toPx() }
@@ -401,6 +402,9 @@ fun ArkRoot(activity: MainActivity) {
                 Screen.Ai -> AiProviderScreen(onBack = { screen = Screen.Settings })
             }
         }
+
+        // ---- An add-on's panel (uBlock Origin's, for one). It has the screen to itself, as in Firefox for Android.
+        dev.vis.ark.browser.AddonActions.panel?.let { p -> androidx.compose.runtime.key(p) { AddonPanelScreen(p) } }
 
         PromptHost()
 

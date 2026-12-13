@@ -214,6 +214,8 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
             ),
             selected = { it == 0 && tab?.reader == true }, height = 70.dp, iconSize = 24.dp, container = cs.surfaceContainerHigh, topRow = false,
         )
+        // ---- Add-on buttons: uBlock Origin's panel and whatever else the installed add-ons offer
+        AddonButtons(tab, onRun = onDismiss)
         Spacer(Modifier.height(8.dp))
     }
 }

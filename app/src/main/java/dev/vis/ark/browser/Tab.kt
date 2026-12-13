@@ -92,6 +92,9 @@ class Tab(
     var autoRetried: String? = null
     var autoRetriedAt = 0L
 
+    /** What add-ons changed about their toolbar button for this tab alone (see [AddonActions]). */
+    val actions = androidx.compose.runtime.mutableStateMapOf<String, WebExtension.Action>()
+
     /** Port to our helper content script in the current page. */
     var port: WebExtension.Port? = null
     private var pending: ((JSONObject) -> Unit)? = null

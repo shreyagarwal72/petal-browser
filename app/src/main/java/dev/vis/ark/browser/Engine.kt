@@ -273,6 +273,7 @@ object Engine {
         runtime.webExtensionController.list().accept { list ->
             extensions.clear()
             list?.filter { !it.isBuiltIn }?.let { extensions.addAll(it) }
+            AddonActions.sync()
         }
     }
 

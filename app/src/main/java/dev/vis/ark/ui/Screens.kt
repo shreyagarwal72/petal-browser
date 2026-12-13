@@ -1373,7 +1373,7 @@ fun ExtensionsScreen(onBack: () -> Unit) {
                     val md = e.metaData
                     Surface(onClick = { details = e }, shape = segmentShape(i, Engine.extensions.size), color = cs.surfaceContainerHighest, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
                         Row(Modifier.padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            MIcon(Sym.Extension, null, tint = cs.primary)
+                            AddonIcon(md.icon, 28.dp)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(md.name ?: e.id, style = MaterialTheme.typography.titleMedium)
@@ -1438,7 +1438,7 @@ fun ExtensionsScreen(onBack: () -> Unit) {
         val ctrl = Engine.runtime.webExtensionController
         AlertDialog(
             onDismissRequest = { details = null },
-            icon = { MIcon(Sym.Extension, null) },
+            icon = { AddonIcon(md.icon, 32.dp) },
             title = { Text(md.name ?: e.id) },
             text = {
                 Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
@@ -1455,7 +1455,11 @@ fun ExtensionsScreen(onBack: () -> Unit) {
                         }.heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) { Text("Run in private tabs", Modifier.weight(1f)); Switch(md.allowedInPrivateBrowsing, null) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
+                        // The add-on's own panel: what its toolbar button opens in a desktop browser.
+                        dev.vis.ark.browser.AddonActions.buttonOf(e, Browser.current)?.takeIf { it.action.enabled != false }?.let { b ->
+                            FilledTonalButton({ details = null; onBack(); b.run() }) { Text("Open") }
+                        }
                         if (md.optionsPageUrl != null) FilledTonalButton({ Browser.newTab(md.optionsPageUrl); details = null; onBack() }) { Text("Settings") }
                         FilledTonalButton({
                             ctrl.update(e).accept({ u -> Engine.refreshExtensions(); Browser.host?.snack(if (u == null) "${md.name} is up to date" else "${md.name} updated") }, { Browser.host?.snack("Couldn't check for updates") })
