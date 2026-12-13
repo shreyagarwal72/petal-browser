@@ -2,6 +2,7 @@
 
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -59,9 +60,9 @@ fun UpdateCard(onOpenPage: (String) -> Unit, modifier: Modifier = Modifier) {
                 }
                 Spacer(Modifier.width(16.dp))
                 Column {
-                    Text("Update available", style = MaterialTheme.typography.titleLarge, color = cs.onSecondaryContainer)
+                    Text("Update available".t, style = MaterialTheme.typography.titleLarge, color = cs.onSecondaryContainer)
                     Text(
-                        "Ark ${rel.version} · you have ${Updater.currentVersion}",
+                        "Ark %s · you have %s".t(rel.version, Updater.currentVersion),
                         style = MaterialTheme.typography.bodyMedium, color = cs.onSecondaryContainer.copy(alpha = 0.8f),
                     )
                 }
@@ -79,19 +80,19 @@ private fun UpdateAction(onOpenPage: (String) -> Unit) {
     val rel = Updater.latest.value
     when (Updater.state.value) {
         UpdateState.DOWNLOADING -> {
-            Text("Downloading… ${(Updater.progress.floatValue * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
+            Text("Downloading… %s%%".t((Updater.progress.floatValue * 100).toInt()), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(8.dp))
             LinearWavyProgressIndicator(progress = { Updater.progress.floatValue }, modifier = Modifier.fillMaxWidth())
         }
-        UpdateState.INSTALLING -> Text("Confirm the install in the system dialog.", style = MaterialTheme.typography.bodyMedium)
+        UpdateState.INSTALLING -> Text("Confirm the install in the system dialog.".t, style = MaterialTheme.typography.bodyMedium)
         else -> if (rel != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { Updater.install(ctx) }, modifier = Modifier.weight(1f).height(52.dp)) {
-                Text("Update now" + if (rel.apkSize > 0) " (${fmtSize(rel.apkSize)})" else "")
+                Text("Update now".t + if (rel.apkSize > 0) " (${fmtSize(rel.apkSize)})" else "")
             }
             if (rel.page.isNotEmpty()) OutlinedButton(
                 onClick = { onOpenPage(rel.page) },
                 modifier = Modifier.height(52.dp),
-            ) { Text("What's new") }
+            ) { Text("What's new".t) }
         }
     }
     if (Updater.message.value.isNotEmpty()) {
@@ -118,19 +119,19 @@ fun UpdateSection(onOpenPage: (String) -> Unit) {
                     Text(
                         when (state) {
                             UpdateState.AVAILABLE, UpdateState.DOWNLOADING, UpdateState.INSTALLING ->
-                                "Ark ${Updater.latest.value?.version} is available"
-                            UpdateState.UP_TO_DATE -> "You're up to date"
-                            UpdateState.CHECKING -> "Checking for updates…"
-                            UpdateState.ERROR -> "Couldn't check for updates"
-                            UpdateState.IDLE -> "Updates"
+                                "Ark %s is available".t(Updater.latest.value?.version)
+                            UpdateState.UP_TO_DATE -> "You're up to date".t
+                            UpdateState.CHECKING -> "Checking for updates…".t
+                            UpdateState.ERROR -> "Couldn't check for updates".t
+                            UpdateState.IDLE -> "Updates".t
                         },
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Text("Installed: Ark ${Updater.currentVersion}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    Text("Installed: Ark %s".t(Updater.currentVersion), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
                 if (state == UpdateState.CHECKING) LoadingIndicator(Modifier.size(36.dp))
                 else if (state != UpdateState.DOWNLOADING && state != UpdateState.INSTALLING)
-                    TextButton(onClick = { Updater.check() }) { Text("Check now") }
+                    TextButton(onClick = { Updater.check() }) { Text("Check now".t) }
             }
             if (state == UpdateState.AVAILABLE || state == UpdateState.DOWNLOADING || state == UpdateState.INSTALLING) {
                 Spacer(Modifier.height(14.dp))
@@ -141,14 +142,14 @@ fun UpdateSection(onOpenPage: (String) -> Unit) {
         }
     }
     ToggleRow(
-        "Check for updates automatically", Prefs.autoUpdate, 1, count,
-        "Once a day, from GitHub releases. You get a notification when a new version is out.",
+        "Check for updates automatically".t, Prefs.autoUpdate, 1, count,
+        "Once a day, from GitHub releases. You get a notification when a new version is out.".t,
     ) { Prefs.autoUpdate = it; if (it) Updater.checkIfDue() }
     if (needsNotify) {
         Surface(shape = segmentShape(2, count), color = cs.surfaceContainerHighest, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Allow notifications to hear about updates", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { notifyLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Allow") }
+                Text("Allow notifications to hear about updates".t, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { notifyLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Allow".t) }
             }
         }
     }

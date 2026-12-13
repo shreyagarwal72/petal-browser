@@ -2,6 +2,7 @@
 
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,16 +85,16 @@ fun BrowseContent(query: String, onDone: () -> Unit) {
         if (!consented) {
             Surface(shape = RoundedCornerShape(28.dp), color = cs.tertiaryContainer) {
                 Column(Modifier.padding(18.dp)) {
-                    Text("Let Ark browse for you?", style = MaterialTheme.typography.titleMedium, color = cs.onTertiaryContainer)
+                    Text("Let Ark browse for you?".t, style = MaterialTheme.typography.titleMedium, color = cs.onTertiaryContainer)
                     Text(
-                        "Ark searches the web (DuckDuckGo, or Startpage when DuckDuckGo is busy), reads the top pages, and sends their text to " +
-                            (if (Ai.isFree) "Pollinations, a free AI service," else Ai.provider.name) +
-                            " to write one answer with sources. Only when you tap it, never in private tabs.",
+                        "Ark searches the web (DuckDuckGo, or Startpage when DuckDuckGo is busy), reads the top pages, and sends their text to ".t +
+                            (if (Ai.isFree) "Pollinations, a free AI service,".t else Ai.provider.name) +
+                            " to write one answer with sources. Only when you tap it, never in private tabs.".t,
                         style = MaterialTheme.typography.bodyMedium, color = cs.onTertiaryContainer, modifier = Modifier.padding(top = 6.dp),
                     )
                     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { Prefs.aiSummary = 1 }) { Text("Use AI") }
-                        TextButton(onClick = { Browser.open(query, inNewTab = true); onDone() }) { Text("Just search", color = cs.onTertiaryContainer) }
+                        Button(onClick = { Prefs.aiSummary = 1 }) { Text("Use AI".t) }
+                        TextButton(onClick = { Browser.open(query, inNewTab = true); onDone() }) { Text("Just search".t, color = cs.onTertiaryContainer) }
                     }
                 }
             }
@@ -106,7 +107,7 @@ fun BrowseContent(query: String, onDone: () -> Unit) {
             err != null -> Surface(shape = RoundedCornerShape(20.dp), color = cs.errorContainer, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(err, style = MaterialTheme.typography.bodyMedium, color = cs.onErrorContainer, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { run++ }) { Text("Retry") }
+                    TextButton(onClick = { run++ }) { Text("Retry".t) }
                 }
             }
             answer == null -> Column {
@@ -134,7 +135,7 @@ fun BrowseContent(query: String, onDone: () -> Unit) {
         }
 
         if (job.sources.isNotEmpty()) {
-            Text("Sources", style = MaterialTheme.typography.titleSmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+            Text("Sources".t, style = MaterialTheme.typography.titleSmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
             job.sources.forEachIndexed { i, s ->
                 Surface(onClick = { open(s.url) }, shape = segmentShape(i, job.sources.size), color = cs.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -150,8 +151,8 @@ fun BrowseContent(query: String, onDone: () -> Unit) {
                         }
                         when (s.status.value) {
                             BrowseForMe.Status.Reading, BrowseForMe.Status.Waiting -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                            BrowseForMe.Status.Read -> MIcon(Sym.Check, "Read", Modifier.size(20.dp), tint = cs.primary)
-                            BrowseForMe.Status.Failed -> MIcon(Sym.Close, "Couldn't read", Modifier.size(20.dp), tint = cs.onSurfaceVariant)
+                            BrowseForMe.Status.Read -> MIcon(Sym.Check, "Read".t, Modifier.size(20.dp), tint = cs.primary)
+                            BrowseForMe.Status.Failed -> MIcon(Sym.Close, "Couldn't read".t, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
                         }
                     }
                 }
@@ -159,20 +160,20 @@ fun BrowseContent(query: String, onDone: () -> Unit) {
         }
 
         Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (running) FilledTonalButton(onClick = onDone) { Text("Cancel") }
+            if (running) FilledTonalButton(onClick = onDone) { Text("Cancel".t) }
             else {
                 if (answer != null) FilledTonalButton(onClick = {
                     val body = query + "\n\n" + answer + "\n\n" + job.sources.joinToString("\n") { "[${it.n}] ${it.url}" }
                     scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Answer", body))) }
-                    Browser.host?.snack("Answer copied")
-                }) { MIcon(Sym.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("Copy") }
-                FilledTonalButton(onClick = { run++ }) { MIcon(Sym.Refresh, null); Spacer(Modifier.width(8.dp)); Text("Retry") }
+                    Browser.host?.snack("Answer copied".t)
+                }) { MIcon(Sym.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("Copy".t) }
+                FilledTonalButton(onClick = { run++ }) { MIcon(Sym.Refresh, null); Spacer(Modifier.width(8.dp)); Text("Retry".t) }
             }
-            TextButton(onClick = { Browser.open(query, inNewTab = true); onDone() }) { Text("Search instead") }
+            TextButton(onClick = { Browser.open(query, inNewTab = true); onDone() }) { Text("Search instead".t) }
         }
         Text(
-            if (answer != null) "Written by AI (${job.model.value}) from the pages above. It can make mistakes, so check the sources."
-            else "Pages are read without your cookies or sign-ins.",
+            if (answer != null) "Written by AI (%s) from the pages above. It can make mistakes, so check the sources.".t(job.model.value)
+            else "Pages are read without your cookies or sign-ins.".t,
             style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
         )
     }

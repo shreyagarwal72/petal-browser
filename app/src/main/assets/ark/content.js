@@ -170,6 +170,7 @@
   };
 
   const openReader = (m) => {
+    const L = (m && m.labels) || {};  // the buttons' names in Ark's language
     const root = pickRoot();
     const clone = root.cloneNode(true);
     clone.querySelectorAll(JUNK + ",link,meta,input,select,textarea,object,embed,canvas,audio,video,template").forEach(n => n.remove());
@@ -238,7 +239,7 @@
       vars();
       port.postMessage({ type: "readerSize", size: Math.round(size * 100) });
     };
-    bar.append(button("A−", "Smaller text", () => resize(-0.1)), button("A+", "Larger text", () => resize(0.1)), button("✕", "Close reading mode", closeReader));
+    bar.append(button("A−", L.smaller || "Smaller text", () => resize(-0.1)), button("A+", L.larger || "Larger text", () => resize(0.1)), button("✕", L.close || "Close reading mode", closeReader));
     el.append(bar, page);
 
     reader = { el, overflow: document.documentElement.style.overflow };
@@ -295,6 +296,7 @@
   };
 
   const startPicker = (m) => {
+    const L = (m && m.labels) || {};  // the bar's texts in Ark's language
     // Colours come from the app's scheme (the bar is an inverse surface, like a snackbar).
     const ACCENT = (m && m.accent) || "#8e3f63", ON_ACCENT = (m && m.onAccent) || "#ffffff";
     const BAR = (m && m.bar) || "#372e31", ON_BAR = (m && m.onBar) || "#fdedef";
@@ -312,11 +314,11 @@
       padding: "0 20px", "border-radius": "24px", background: bg, color: fg,
       "font-family": "system-ui, sans-serif", "font-size": "15px", "font-weight": "600", "line-height": "1", cursor: "pointer",
     }, label);
-    const hint = make("div", { display: "block", padding: "12px 12px", color: ON_BAR, "font-family": "system-ui, sans-serif", "font-size": "15px", "line-height": "1" }, "Tap what to hide");
+    const hint = make("div", { display: "block", padding: "12px 12px", color: ON_BAR, "font-family": "system-ui, sans-serif", "font-size": "15px", "line-height": "1" }, L.hint || "Tap what to hide");
     const quiet = "color-mix(in srgb, " + ON_BAR + " 16%, " + BAR + ")";
-    const cancel = pill("Cancel", quiet, ON_BAR);
-    const wider = pill("Wider", quiet, ON_BAR);
-    const hide = pill("Hide", ACCENT, ON_ACCENT);
+    const cancel = pill(L.cancel || "Cancel", quiet, ON_BAR);
+    const wider = pill(L.wider || "Wider", quiet, ON_BAR);
+    const hide = pill(L.hide || "Hide", ACCENT, ON_ACCENT);
     for (const b of [cancel, wider, hide]) b.setAttribute("role", "button");
     wider.style.setProperty("display", "none", "important"); hide.style.setProperty("display", "none", "important");
     bar.append(hint, cancel, wider, hide);

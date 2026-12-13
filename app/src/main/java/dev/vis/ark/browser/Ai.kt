@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import dev.vis.ark.data.Prefs
 import dev.vis.ark.data.Secrets
 import kotlinx.coroutines.Dispatchers
@@ -17,13 +18,13 @@ import java.net.URL
 object Ai {
     data class Provider(val id: String, val name: String, val defaultModel: String, val needsKey: Boolean, val keyHint: String = "")
 
-    val providers = listOf(
-        Provider("pollinations", "Free (Pollinations)", "openai", needsKey = false),
+    val providers get() = listOf(
+        Provider("pollinations", "Free (Pollinations)".t, "openai", needsKey = false),
         Provider("openai", "OpenAI", "gpt-5-mini", needsKey = true, keyHint = "sk-…"),
         Provider("gemini", "Google Gemini", "gemini-2.5-flash", needsKey = true, keyHint = "AIza…"),
         Provider("anthropic", "Claude (Anthropic)", "claude-opus-5-5", needsKey = true, keyHint = "sk-ant-…"),
         Provider("openrouter", "OpenRouter", "openrouter/auto", needsKey = true, keyHint = "sk-or-…"),
-        Provider("custom", "Other (OpenAI-compatible)", "", needsKey = false, keyHint = "Optional"),
+        Provider("custom", "Other (OpenAI-compatible)".t, "", needsKey = false, keyHint = "Optional".t),
     )
 
     val provider: Provider get() = providers.firstOrNull { it.id == Prefs.aiProvider } ?: providers[0]
@@ -41,7 +42,7 @@ object Ai {
     fun keyName(id: String = provider.id) = "aiKey.$id"
 
     /** "gpt-5-mini via OpenAI", for the small print under an answer. */
-    fun label(model: String) = if (isFree) "$model via Pollinations" else "$model via ${provider.name}"
+    fun label(model: String) = if (isFree) "%s via Pollinations".t(model) else "%s via %s".t(model, provider.name)
 
     class Reply(val text: String, val model: String)
 
@@ -56,7 +57,7 @@ object Ai {
 
     /** One request: a system prompt, one user message, the model's text back. Call off the main thread. */
     suspend fun chat(system: String, user: String, maxTokens: Int = 1800): Reply = withContext(Dispatchers.IO) {
-        if (!ready()) error("Set up your AI provider in Settings › AI")
+        if (!ready()) error("Set up your AI provider in Settings › AI".t)
         // Last line of defence for the free service's size cap: cut the end of the user message rather than fail.
         val msg = if (isFree && system.length + user.length > FREE_PROMPT_CHARS) user.take((FREE_PROMPT_CHARS - system.length).coerceAtLeast(1_000)) else user
         send(saved(), system, msg, maxTokens, exact = false)
@@ -72,16 +73,16 @@ object Ai {
      * rather than the first time Summarize is used.
      */
     suspend fun check(s: Setup): Check = withContext(Dispatchers.IO) {
-        if (s.provider.id == "custom" && !s.base.trim().startsWith("http")) return@withContext Check(false, "Enter the server's address, starting with https://")
-        if (s.provider.needsKey && s.key.isBlank()) return@withContext Check(false, "Enter your API key")
-        if (s.provider.id == "custom" && s.model.isBlank()) return@withContext Check(false, "Enter a model name")
+        if (s.provider.id == "custom" && !s.base.trim().startsWith("http")) return@withContext Check(false, "Enter the server's address, starting with https://".t)
+        if (s.provider.needsKey && s.key.isBlank()) return@withContext Check(false, "Enter your API key".t)
+        if (s.provider.id == "custom" && s.model.isBlank()) return@withContext Check(false, "Enter a model name".t)
         try {
             val r = send(s, "Reply with the single word OK.", "OK?", 32, exact = true)
-            Check(true, "Connected · ${r.model.ifBlank { s.model }} answered")
+            Check(true, "Connected · %s answered".t(r.model.ifBlank { s.model }))
         } catch (e: java.io.IOException) {
-            Check(false, "Couldn't reach ${s.provider.name}: ${e.message ?: e.javaClass.simpleName}")
+            Check(false, "Couldn't reach %s: %s".t(s.provider.name, e.message ?: e.javaClass.simpleName))
         } catch (e: Exception) {
-            Check(false, e.message ?: "${s.provider.name} didn't answer")
+            Check(false, e.message ?: "%s didn't answer".t(s.provider.name))
         }
     }
 
@@ -160,7 +161,7 @@ object Ai {
                 "anthropic-beta" to "server-side-fallback-2026-07-01",
             ),
         )
-        if (json.optString("stop_reason") == "refusal") error("The AI declined to answer this one")
+        if (json.optString("stop_reason") == "refusal") error("The AI declined to answer this one".t)
         val content = json.optJSONArray("content") ?: JSONArray()
         val text = (0 until content.length()).map { content.getJSONObject(it) }
             .filter { it.optString("type") == "text" }.joinToString("") { it.optString("text") }
@@ -178,12 +179,12 @@ object Ai {
         try {
             if (body != null) conn.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = conn.responseCode
-            if (code == 429) error(if (s.free) "The free AI service is busy. Try again in a few seconds" else "Rate limited by ${s.provider.name}. Try again shortly")
-            if (code == 401 || code == 403) error("${s.provider.name} didn't accept your API key")
+            if (code == 429) error(if (s.free) "The free AI service is busy. Try again in a few seconds".t else "Rate limited by %s. Try again shortly".t(s.provider.name))
+            if (code == 401 || code == 403) error("%s didn't accept your API key".t(s.provider.name))
             if (code !in 200..299) {
                 val detail = runCatching { conn.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull()
                     ?.let { runCatching { JSONObject(it).optJSONObject("error")?.optString("message") }.getOrNull() }
-                error("AI service error (HTTP $code)" + (detail?.takeIf { it.isNotBlank() }?.let { ": ${it.take(120)}" } ?: ""))
+                error("AI service error (HTTP %s)".t(code) + (detail?.takeIf { it.isNotBlank() }?.let { ": ${it.take(120)}" } ?: ""))
             }
             return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
         } finally {

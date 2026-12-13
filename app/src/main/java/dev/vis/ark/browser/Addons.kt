@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -24,7 +25,7 @@ object Addons {
             setRequestProperty("User-Agent", "Ark/${dev.vis.ark.BuildConfig.VERSION_NAME}")
         }
         try {
-            if (c.responseCode != 200) error("addons.mozilla.org answered ${c.responseCode}")
+            if (c.responseCode != 200) error("addons.mozilla.org answered %s".t(c.responseCode))
             val arr = JSONObject(c.inputStream.bufferedReader().use { it.readText() }).getJSONArray("results")
             (0 until arr.length()).mapNotNull { i ->
                 val o = arr.getJSONObject(i)
@@ -61,31 +62,31 @@ object Addons {
 
     /** What a permission lets an add-on do, in plain words (the ones worth a second look). Null for harmless ones. */
     fun describe(p: String): String? = when {
-        p == "<all_urls>" || p == "*://*/*" || p == "http://*/*" || p == "https://*/*" -> "Read and change everything on every website"
-        p.contains("://") -> "Read and change your data on " + p.substringAfter("://").substringBefore('/').removePrefix("*.")
+        p == "<all_urls>" || p == "*://*/*" || p == "http://*/*" || p == "https://*/*" -> "Read and change everything on every website".t
+        p.contains("://") -> "Read and change your data on ".t + p.substringAfter("://").substringBefore('/').removePrefix("*.")
         else -> when (p) {
-            "tabs", "activeTab" -> "See your open tabs"
-            "history" -> "Read and change your browsing history"
-            "bookmarks" -> "Read and change bookmarks"
-            "downloads", "downloads.open" -> "Download files and open them"
-            "cookies" -> "Read and change cookies"
-            "webRequest", "webRequestBlocking", "declarativeNetRequest", "declarativeNetRequestWithHostAccess" -> "See and block what websites load"
-            "clipboardRead" -> "Read your clipboard"
-            "clipboardWrite" -> "Write to your clipboard"
-            "geolocation" -> "Use your location"
-            "notifications" -> "Show notifications"
-            "nativeMessaging" -> "Talk to other apps"
-            "privacy" -> "Change privacy settings"
-            "proxy" -> "Route your traffic through a proxy"
-            "management" -> "Manage other add-ons"
-            "browsingData" -> "Clear browsing data"
-            "webNavigation" -> "See which pages you visit"
+            "tabs", "activeTab" -> "See your open tabs".t
+            "history" -> "Read and change your browsing history".t
+            "bookmarks" -> "Read and change bookmarks".t
+            "downloads", "downloads.open" -> "Download files and open them".t
+            "cookies" -> "Read and change cookies".t
+            "webRequest", "webRequestBlocking", "declarativeNetRequest", "declarativeNetRequestWithHostAccess" -> "See and block what websites load".t
+            "clipboardRead" -> "Read your clipboard".t
+            "clipboardWrite" -> "Write to your clipboard".t
+            "geolocation" -> "Use your location".t
+            "notifications" -> "Show notifications".t
+            "nativeMessaging" -> "Talk to other apps".t
+            "privacy" -> "Change privacy settings".t
+            "proxy" -> "Route your traffic through a proxy".t
+            "management" -> "Manage other add-ons".t
+            "browsingData" -> "Clear browsing data".t
+            "webNavigation" -> "See which pages you visit".t
             else -> null
         }
     }
 
     fun plain(perms: List<String>, origins: List<String> = emptyList()): List<String> =
         (origins + perms).mapNotNull { describe(it) }.distinct().let { l ->
-            if (l.any { it.startsWith("Read and change everything") }) l.filterNot { it.startsWith("Read and change your data on") } else l
+            if ("Read and change everything on every website".t in l) l.filterNot { it.startsWith("Read and change your data on ".t) } else l
         }
 }

@@ -1,5 +1,6 @@
 package dev.vis.ark.data
 
+import dev.vis.ark.t
 import androidx.compose.runtime.mutableStateListOf
 import org.json.JSONArray
 import org.json.JSONObject
@@ -36,7 +37,7 @@ object Spaces {
     fun add(name: String, color: Int, emoji: String): Space? {
         load()
         if (list.size >= MAX) return null
-        val s = Space((list.maxOfOrNull { it.id } ?: 0) + 1, name.trim().ifBlank { "Space" }, color, emoji.trim())
+        val s = Space((list.maxOfOrNull { it.id } ?: 0) + 1, name.trim().ifBlank { "Space".t }, color, emoji.trim())
         list += s; save()
         return s
     }

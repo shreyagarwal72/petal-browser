@@ -157,7 +157,7 @@ class PwaActivity : ComponentActivity(), Host {
                                 // A page outside the app (a sign-in, say) shows which site it is.
                                 val away = !t.url.startsWith(a.scope) && t.url.startsWith("http")
                                 Text(if (away) t.host else t.displayTitle, color = onTheme, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
-                                IconButton(onClick = { Browser.newTab(t.url); openArk() }) { MIcon(Sym.OpenInBrowser, "Open in Ark", tint = onTheme) }
+                                IconButton(onClick = { Browser.newTab(t.url); openArk() }) { MIcon(Sym.OpenInBrowser, "Open in Ark".t, tint = onTheme) }
                             }
                             if (t.loading && !splash) LinearProgressIndicator(progress = { t.progress / 100f }, modifier = Modifier.fillMaxWidth().height(2.dp), color = onTheme, trackColor = theme)
                         }
@@ -179,7 +179,7 @@ class PwaActivity : ComponentActivity(), Host {
                     }
                     PromptHost()
                     if (locked) Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
-                        androidx.compose.material3.FilledTonalButton(onClick = { unlock() }) { MIcon(Sym.Fingerprint, null); Spacer(Modifier.size(8.dp)); Text("Unlock") }
+                        androidx.compose.material3.FilledTonalButton(onClick = { unlock() }) { MIcon(Sym.Fingerprint, null); Spacer(Modifier.size(8.dp)); Text("Unlock".t) }
                     }
                 }
             }
@@ -198,7 +198,7 @@ class PwaActivity : ComponentActivity(), Host {
         if (Prefs.appLock && !ownSheet && !authBusy && !isChangingConfigurations) locked = true
     }
 
-    private fun unlock() = authenticate("Unlock ${app?.name ?: "Ark"}") { ok -> if (ok) locked = false }
+    private fun unlock() = authenticate("Unlock %s".t(app?.name ?: "Ark")) { ok -> if (ok) locked = false }
 
     /** Fingerprint, face or the phone's screen lock; straight through when the phone has no lock. */
     private fun authenticate(title: String, cb: (Boolean) -> Unit) {
@@ -254,7 +254,7 @@ class PwaActivity : ComponentActivity(), Host {
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple)
         if (mimeTypes.size > 1) get.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
         ownSheet = true
-        runCatching { fileLauncher.launch(Intent.createChooser(get, "Choose file")) }.onFailure { ownSheet = false; fileCb = null; cb(null) }
+        runCatching { fileLauncher.launch(Intent.createChooser(get, "Choose file".t)) }.onFailure { ownSheet = false; fileCb = null; cb(null) }
     }
 
     override fun openExternal(uri: String): Boolean {

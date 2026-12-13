@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -53,11 +54,11 @@ object Listen {
                 main.post {
                     val text = o.optString("text")
                     val list = split(text)
-                    if (list.isEmpty()) { Browser.host?.snack("There's nothing here to read aloud"); return@post }
+                    if (list.isEmpty()) { Browser.host?.snack("There's nothing here to read aloud".t); return@post }
                     sentences = list; index = 0; tab = t
-                    engine { ok -> if (ok) play() else { Browser.host?.snack("No text-to-speech voice is installed"); stop() } }
+                    engine { ok -> if (ok) play() else { Browser.host?.snack("No text-to-speech voice is installed".t); stop() } }
                 }
-            }) Browser.host?.snack("Can't read this page aloud")
+            }) Browser.host?.snack("Can't read this page aloud".t)
     }
 
     private fun split(text: String): List<String> =
@@ -213,15 +214,15 @@ object Listen {
         val t = tab
         val b = Notification.Builder(ctx, Media.CHANNEL)
             .setSmallIcon(dev.vis.ark.R.drawable.ic_stat_ark)
-            .setContentTitle(t?.displayTitle ?: "Listening")
-            .setContentText("Reading aloud · ${t?.host.orEmpty()}")
+            .setContentTitle(t?.displayTitle ?: "Listening".t)
+            .setContentText("Reading aloud · %s".t(t?.host.orEmpty()))
             .setOngoing(playing)
             .setContentIntent(s.controller.sessionActivity)
             .setDeleteIntent(PendingIntent.getService(ctx, 19, Intent(ctx, MediaService::class.java).setAction("l_stop"), PendingIntent.FLAG_IMMUTABLE))
             .setStyle(Notification.MediaStyle().setMediaSession(s.sessionToken).setShowActionsInCompactView(0, 1, 2))
-        b.addAction(action(android.R.drawable.ic_media_previous, "Previous sentence", "l_prev"))
-        b.addAction(if (playing) action(android.R.drawable.ic_media_pause, "Pause", "l_pause") else action(android.R.drawable.ic_media_play, "Play", "l_play"))
-        b.addAction(action(android.R.drawable.ic_media_next, "Next sentence", "l_next"))
+        b.addAction(action(android.R.drawable.ic_media_previous, "Previous sentence".t, "l_prev"))
+        b.addAction(if (playing) action(android.R.drawable.ic_media_pause, "Pause".t, "l_pause") else action(android.R.drawable.ic_media_play, "Play".t, "l_play"))
+        b.addAction(action(android.R.drawable.ic_media_next, "Next sentence".t, "l_next"))
         return b.build()
     }
 

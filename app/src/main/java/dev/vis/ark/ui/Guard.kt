@@ -1,5 +1,6 @@
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -53,25 +54,25 @@ fun LockScreen(profile: Profiles.Profile?, onUnlock: () -> Unit, onLeave: () -> 
             verticalArrangement = Arrangement.Center,
         ) {
             Surface(onClick = onUnlock, shape = CircleShape, color = cs.primaryContainer, modifier = Modifier.size(112.dp)) {
-                Box(contentAlignment = Alignment.Center) { MIcon(Sym.Fingerprint, "Unlock", Modifier.size(60.dp), tint = cs.onPrimaryContainer) }
+                Box(contentAlignment = Alignment.Center) { MIcon(Sym.Fingerprint, "Unlock".t, Modifier.size(60.dp), tint = cs.onPrimaryContainer) }
             }
             Spacer(Modifier.height(28.dp))
             Text(
-                if (profile == null) "Ark is locked" else "${profile.name} is locked",
+                if (profile == null) "Ark is locked".t else "%s is locked".t(profile.name),
                 style = MaterialTheme.typography.headlineMedium, color = cs.onSurface, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                if (profile == null) "Use your fingerprint, face or screen lock to open your tabs."
-                else "Use your fingerprint, face or screen lock to open this profile.",
+                if (profile == null) "Use your fingerprint, face or screen lock to open your tabs.".t
+                else "Use your fingerprint, face or screen lock to open this profile.".t,
                 style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(28.dp))
-            Button(onClick = onUnlock) { Text("Unlock") }
+            Button(onClick = onUnlock) { Text("Unlock".t) }
             val others = if (profile == null) emptyList() else Profiles.list.filter { it.id != profile.id }
             if (others.isNotEmpty()) {
                 Spacer(Modifier.height(40.dp))
-                Text("Or open another profile", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+                Text("Or open another profile".t, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 others.forEach { o ->
                     Surface(
@@ -82,7 +83,7 @@ fun LockScreen(profile: Profiles.Profile?, onUnlock: () -> Unit, onLeave: () -> 
                             ProfileAvatar(o, 32.dp)
                             Spacer(Modifier.width(12.dp))
                             Text(o.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (o.locked) MIcon(Sym.Lock, "Locked", Modifier.padding(end = 4.dp).size(20.dp), tint = cs.onSurfaceVariant)
+                            if (o.locked) MIcon(Sym.Lock, "Locked".t, Modifier.padding(end = 4.dp).size(20.dp), tint = cs.onSurfaceVariant)
                         }
                     }
                 }
@@ -105,9 +106,9 @@ fun BurnScreen() {
                 contentAlignment = Alignment.Center,
             ) { MIcon("*" + Sym.Fire, null, Modifier.size(60.dp), tint = cs.onTertiaryContainer) }
             Spacer(Modifier.height(28.dp))
-            Text("Starting fresh", style = MaterialTheme.typography.headlineMedium, color = cs.onSurface)
+            Text("Starting fresh".t, style = MaterialTheme.typography.headlineMedium, color = cs.onSurface)
             Spacer(Modifier.height(8.dp))
-            Text("Erasing your last session", style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant)
+            Text("Erasing your last session".t, style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant)
         }
     }
 }

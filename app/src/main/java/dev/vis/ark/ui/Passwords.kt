@@ -2,6 +2,7 @@
 
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -80,23 +81,23 @@ fun CredentialPrompt(req: Req, done: () -> Unit): Boolean {
             AlertDialog(
                 onDismissRequest = { req.r.complete(req.p.dismiss()); done() },
                 icon = { MIcon(Sym.Password, null) },
-                title = { Text(if (req.update) "Update password for ${req.host}?" else "Save password for ${req.host}?") },
+                title = { Text(if (req.update) "Update password for %s?".t(req.host) else "Save password for %s?".t(req.host)) },
                 text = {
                     Column {
                         if (!l.username.isNullOrBlank()) Text(l.username!!, style = MaterialTheme.typography.titleMedium)
                         Text("•".repeat((l.password?.length ?: 8).coerceIn(6, 16)), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.size(8.dp))
-                        Text("Saved passwords are encrypted on this phone and filled in for you next time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Saved passwords are encrypted on this phone and filled in for you next time.".t, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 confirmButton = {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                        Button({ req.r.complete(req.p.confirm(opt)); done(); Browser.host?.snack(if (req.update) "Password updated" else "Password saved") }, Modifier.fillMaxWidth()) {
-                            Text(if (req.update) "Update" else "Save")
+                        Button({ req.r.complete(req.p.confirm(opt)); done(); Browser.host?.snack(if (req.update) "Password updated".t else "Password saved".t) }, Modifier.fillMaxWidth()) {
+                            Text(if (req.update) "Update".t else "Save".t)
                         }
-                        TextButton({ req.r.complete(req.p.dismiss()); done() }, Modifier.fillMaxWidth()) { Text("Not now") }
+                        TextButton({ req.r.complete(req.p.dismiss()); done() }, Modifier.fillMaxWidth()) { Text("Not now".t) }
                         if (!req.update) TextButton({ Prefs.setNeverSave(req.host, true); req.r.complete(req.p.dismiss()); done() }, Modifier.fillMaxWidth()) {
-                            Text("Never for this site")
+                            Text("Never for this site".t)
                         }
                     }
                 },
@@ -105,12 +106,12 @@ fun CredentialPrompt(req: Req, done: () -> Unit): Boolean {
         }
 
         is Req.LoginSelect -> PickList(
-            title = "Sign in to ${req.host}",
+            title = "Sign in to %s".t(req.host),
             icon = Sym.Password,
             items = req.p.options.toList(),
             label = { o ->
-                if (o.hint and Autocomplete.SelectOption.Hint.GENERATED != 0) "Use a strong password" to (o.value.password ?: "")
-                else (o.value.username?.takeIf { it.isNotBlank() } ?: "(no username)") to Vault.hostOf(o.value.origin)
+                if (o.hint and Autocomplete.SelectOption.Hint.GENERATED != 0) "Use a strong password".t to (o.value.password ?: "")
+                else (o.value.username?.takeIf { it.isNotBlank() } ?: "(no username)".t) to Vault.hostOf(o.value.origin)
             },
             onPick = { o -> req.r.complete(req.p.confirm(o)); done() },
             onCancel = { req.r.complete(req.p.dismiss()); done() },
@@ -122,23 +123,23 @@ fun CredentialPrompt(req: Req, done: () -> Unit): Boolean {
             AlertDialog(
                 onDismissRequest = { req.r.complete(req.p.dismiss()); done() },
                 icon = { MIcon(Sym.Lock, null) },
-                title = { Text("Save this card?") },
-                text = { Text("${Vault.brandOf(c.number.orEmpty())} •••• ${c.number.orEmpty().filter { it.isDigit() }.takeLast(4)}" + expiry(c.expirationMonth, c.expirationYear) + "\n\nStored encrypted on this phone. Ark asks for your fingerprint or screen lock before filling it in.") },
-                confirmButton = { TextButton({ req.r.complete(req.p.confirm(opt)); done() }) { Text("Save") } },
-                dismissButton = { TextButton({ req.r.complete(req.p.dismiss()); done() }) { Text("Not now") } },
+                title = { Text("Save this card?".t) },
+                text = { Text("%s •••• %s".t(Vault.brandOf(c.number.orEmpty()), c.number.orEmpty().filter { it.isDigit() }.takeLast(4)) + expiry(c.expirationMonth, c.expirationYear) + "\n\nStored encrypted on this phone. Ark asks for your fingerprint or screen lock before filling it in.".t) },
+                confirmButton = { TextButton({ req.r.complete(req.p.confirm(opt)); done() }) { Text("Save".t) } },
+                dismissButton = { TextButton({ req.r.complete(req.p.dismiss()); done() }) { Text("Not now".t) } },
             )
         }
 
         is Req.CardSelect -> PickList(
-            title = "Fill a payment card",
+            title = "Fill a payment card".t,
             icon = Sym.Lock,
             items = req.p.options.toList(),
-            label = { o -> "${Vault.brandOf(o.value.number.orEmpty())} •••• ${o.value.number.orEmpty().filter { it.isDigit() }.takeLast(4)}" to (o.value.name.orEmpty() + expiry(o.value.expirationMonth, o.value.expirationYear)) },
+            label = { o -> "%s •••• %s".t(Vault.brandOf(o.value.number.orEmpty()), o.value.number.orEmpty().filter { it.isDigit() }.takeLast(4)) to (o.value.name.orEmpty() + expiry(o.value.expirationMonth, o.value.expirationYear)) },
             onPick = { o ->
                 done()
                 val host = Browser.host
                 if (host == null) req.r.complete(req.p.dismiss())
-                else host.verifyUser("Fill your card") { ok -> req.r.complete(if (ok) req.p.confirm(o) else req.p.dismiss()) }
+                else host.verifyUser("Fill your card".t) { ok -> req.r.complete(if (ok) req.p.confirm(o) else req.p.dismiss()) }
             },
             onCancel = { req.r.complete(req.p.dismiss()); done() },
         )
@@ -149,15 +150,15 @@ fun CredentialPrompt(req: Req, done: () -> Unit): Boolean {
             AlertDialog(
                 onDismissRequest = { req.r.complete(req.p.dismiss()); done() },
                 icon = { MIcon(Sym.LocationOn, null) },
-                title = { Text("Save this address?") },
-                text = { Text(a.label + "\n\nArk can fill it in on forms next time.") },
-                confirmButton = { TextButton({ req.r.complete(req.p.confirm(opt)); done() }) { Text("Save") } },
-                dismissButton = { TextButton({ req.r.complete(req.p.dismiss()); done() }) { Text("Not now") } },
+                title = { Text("Save this address?".t) },
+                text = { Text(a.label + "\n\nArk can fill it in on forms next time.".t) },
+                confirmButton = { TextButton({ req.r.complete(req.p.confirm(opt)); done() }) { Text("Save".t) } },
+                dismissButton = { TextButton({ req.r.complete(req.p.dismiss()); done() }) { Text("Not now".t) } },
             )
         }
 
         is Req.AddressSelect -> PickList(
-            title = "Fill an address",
+            title = "Fill an address".t,
             icon = Sym.LocationOn,
             items = req.p.options.toList(),
             label = { o -> Vault.Address("", Vault.addressFields(o.value)).let { it.label to it["email"] } },
@@ -168,14 +169,14 @@ fun CredentialPrompt(req: Req, done: () -> Unit): Boolean {
         is Req.RelatedOrigin -> AlertDialog(
             onDismissRequest = { req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() },
             icon = { MIcon(Sym.Fingerprint, null) },
-            title = { Text(if (req.p.isCreate) "Create a passkey for ${req.p.rpId}?" else "Use your ${req.p.rpId} passkey?") },
-            text = { Text("${Vault.hostOf(req.p.origin)} says it belongs to ${req.p.rpId} and wants to use the same passkey.") },
-            confirmButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.ALLOW)); done() }) { Text("Continue") } },
-            dismissButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() }) { Text("Cancel") } },
+            title = { Text(if (req.p.isCreate) "Create a passkey for %s?".t(req.p.rpId) else "Use your %s passkey?".t(req.p.rpId)) },
+            text = { Text("%s says it belongs to %s and wants to use the same passkey.".t(Vault.hostOf(req.p.origin), req.p.rpId)) },
+            confirmButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.ALLOW)); done() }) { Text("Continue".t) } },
+            dismissButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() }) { Text("Cancel".t) } },
         )
 
         is Req.IdpProvider -> PickList(
-            title = "Sign in with",
+            title = "Sign in with".t,
             icon = Sym.Public,
             items = req.p.providers.toList(),
             label = { it.name to it.domain },
@@ -184,7 +185,7 @@ fun CredentialPrompt(req: Req, done: () -> Unit): Boolean {
         )
 
         is Req.IdpAccount -> PickList(
-            title = "Sign in with ${req.p.provider.name}",
+            title = "Sign in with %s".t(req.p.provider.name),
             icon = Sym.Public,
             items = req.p.accounts.toList(),
             label = { it.name to it.email },
@@ -195,18 +196,18 @@ fun CredentialPrompt(req: Req, done: () -> Unit): Boolean {
         is Req.IdpPolicy -> AlertDialog(
             onDismissRequest = { req.r.complete(req.p.confirm(false)); done() },
             icon = { MIcon(Sym.Public, null) },
-            title = { Text("Sign in to ${req.p.host} with ${req.p.providerDomain}?") },
+            title = { Text("Sign in to %s with %s?".t(req.p.host, req.p.providerDomain)) },
             text = {
                 Column {
-                    Text("${req.p.providerDomain} will share your name, email address and profile picture with ${req.p.host}.")
+                    Text("%s will share your name, email address and profile picture with %s.".t(req.p.providerDomain, req.p.host))
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        req.p.privacyPolicyUrl?.let { u -> TextButton({ Browser.open(u, inNewTab = true) }) { Text("Privacy policy") } }
-                        req.p.termsOfServiceUrl?.let { u -> TextButton({ Browser.open(u, inNewTab = true) }) { Text("Terms") } }
+                        req.p.privacyPolicyUrl?.let { u -> TextButton({ Browser.open(u, inNewTab = true) }) { Text("Privacy policy".t) } }
+                        req.p.termsOfServiceUrl?.let { u -> TextButton({ Browser.open(u, inNewTab = true) }) { Text("Terms".t) } }
                     }
                 }
             },
-            confirmButton = { TextButton({ req.r.complete(req.p.confirm(true)); done() }) { Text("Continue") } },
-            dismissButton = { TextButton({ req.r.complete(req.p.confirm(false)); done() }) { Text("Cancel") } },
+            confirmButton = { TextButton({ req.r.complete(req.p.confirm(true)); done() }) { Text("Continue".t) } },
+            dismissButton = { TextButton({ req.r.complete(req.p.confirm(false)); done() }) { Text("Cancel".t) } },
         )
 
         else -> return false
@@ -237,7 +238,7 @@ private fun <T> PickList(title: String, icon: String, items: List<T>, label: (T)
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onCancel) { Text("Cancel") } },
+        dismissButton = { TextButton(onCancel) { Text("Cancel".t) } },
     )
 }
 
@@ -261,7 +262,7 @@ fun LoginBar(req: Req.LoginSelect, modifier: Modifier = Modifier) {
                     Surface(onClick = { Browser.pickLogin(o) }, shape = CircleShape, color = cs.secondaryContainer, contentColor = cs.onSecondaryContainer) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                             Text(
-                                if (generated) "Use a strong password" else o.value.username?.takeIf { it.isNotBlank() } ?: "(no username)",
+                                if (generated) "Use a strong password".t else o.value.username?.takeIf { it.isNotBlank() } ?: "(no username)".t,
                                 style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                             if (!generated) Text(Vault.hostOf(o.value.origin), style = MaterialTheme.typography.labelSmall, maxLines = 1)
@@ -269,7 +270,7 @@ fun LoginBar(req: Req.LoginSelect, modifier: Modifier = Modifier) {
                     }
                 }
             }
-            IconButton(onClick = { Browser.closeLoginOffer() }) { MIcon(Sym.Close, "Don't suggest on this page", tint = cs.onSurfaceVariant) }
+            IconButton(onClick = { Browser.closeLoginOffer() }) { MIcon(Sym.Close, "Don't suggest on this page".t, tint = cs.onSurfaceVariant) }
         }
     }
 }
@@ -287,7 +288,7 @@ fun copySecret(ctx: android.content.Context, label: String, text: String, sensit
         }
     }
     cm.setPrimaryClip(clip)
-    if (Build.VERSION.SDK_INT < 33) Browser.host?.snack("$label copied")
+    if (Build.VERSION.SDK_INT < 33) Browser.host?.snack("%s copied".t(label))
 }
 
 @Composable
@@ -304,40 +305,40 @@ fun PasswordsScreen(activity: MainActivity, onBack: () -> Unit) {
     var passkeyHelp by remember { mutableStateOf(false) }
     val v = Vault.version.intValue
 
-    LaunchedEffect(Unit) { if (!unlocked) activity.verifyUser("Show saved passwords") { unlocked = it } }
+    LaunchedEffect(Unit) { if (!unlocked) activity.verifyUser("Show saved passwords".t) { unlocked = it } }
 
-    FullScreen("Passwords", onBack, actions = {
+    FullScreen("Passwords".t, onBack, actions = {
         if (unlocked) IconButton(onClick = {
             when (tab) {
                 VaultTab.Passwords -> addLogin = true
                 VaultTab.Cards -> addCard = true
                 VaultTab.Addresses -> addAddress = Vault.Address("", emptyMap())
             }
-        }) { MIcon(Sym.Add, "Add") }
+        }) { MIcon(Sym.Add, "Add".t) }
     }) {
         if (!unlocked) {
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 MIcon(Sym.Lock, null, Modifier.size(48.dp), tint = cs.primary)
                 Spacer(Modifier.size(16.dp))
-                Text("Your passwords are locked", style = MaterialTheme.typography.titleLarge)
+                Text("Your passwords are locked".t, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.size(16.dp))
-                Button({ activity.verifyUser("Show saved passwords") { unlocked = it } }) { Text("Unlock") }
+                Button({ activity.verifyUser("Show saved passwords".t) { unlocked = it } }) { Text("Unlock".t) }
             }
             return@FullScreen
         }
         @Suppress("UNUSED_EXPRESSION") v
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 48.dp), modifier = Modifier.navigationBarsPadding()) {
             item {
-                ChoiceGroup("Show", listOf("Passwords", "Cards", "Addresses"), tab.ordinal, index = 0, count = 1) { tab = VaultTab.entries[it] }
+                ChoiceGroup("Show".t, listOf("Passwords".t, "Cards".t, "Addresses".t), tab.ordinal, index = 0, count = 1) { tab = VaultTab.entries[it] }
             }
             when (tab) {
                 VaultTab.Passwords -> {
-                    item { SectionLabel("Ark password manager") }
+                    item { SectionLabel("Ark password manager".t) }
                     item {
                         ToggleRow(
-                            "Use Ark's password manager", Prefs.arkPasswords, 0, 5,
-                            if (Prefs.arkPasswords) "Turn off to use another app (Bitwarden, 1Password, Proton Pass…) instead"
-                            else "Off: your autofill app fills sign-in forms. Passwords saved in Ark stay here",
+                            "Use Ark's password manager".t, Prefs.arkPasswords, 0, 5,
+                            if (Prefs.arkPasswords) "Turn off to use another app (Bitwarden, 1Password, Proton Pass…) instead".t
+                            else "Off: your autofill app fills sign-in forms. Passwords saved in Ark stay here".t,
                         ) { on ->
                             Prefs.arkPasswords = on
                             // Another password manager reaches pages through Android autofill, so make sure that's on.
@@ -346,32 +347,32 @@ fun PasswordsScreen(activity: MainActivity, onBack: () -> Unit) {
                         }
                     }
                     val ark = Prefs.arkPasswords
-                    item { ToggleRow("Offer to save passwords", Prefs.savePasswords, 1, 5, "After you sign in to a site", enabled = ark) { Prefs.savePasswords = it } }
-                    item { ToggleRow("Fill in saved passwords", Prefs.fillLogins, 2, 5, "Pick an account when you tap a sign-in field", enabled = ark) { Prefs.fillLogins = it; dev.vis.ark.browser.Engine.applySettings() } }
-                    item { ToggleRow("Suggest strong passwords", Prefs.suggestPasswords, 3, 5, "On sign-up and change-password forms", enabled = ark) { Prefs.suggestPasswords = it; dev.vis.ark.browser.Engine.applySettings() } }
+                    item { ToggleRow("Offer to save passwords".t, Prefs.savePasswords, 1, 5, "After you sign in to a site".t, enabled = ark) { Prefs.savePasswords = it } }
+                    item { ToggleRow("Fill in saved passwords".t, Prefs.fillLogins, 2, 5, "Pick an account when you tap a sign-in field".t, enabled = ark) { Prefs.fillLogins = it; dev.vis.ark.browser.Engine.applySettings() } }
+                    item { ToggleRow("Suggest strong passwords".t, Prefs.suggestPasswords, 3, 5, "On sign-up and change-password forms".t, enabled = ark) { Prefs.suggestPasswords = it; dev.vis.ark.browser.Engine.applySettings() } }
                     item {
                         val n = Prefs.neverSave.size
-                        ClickRow("Never saved", if (n == 0) "No sites" else "$n ${if (n == 1) "site" else "sites"}", 4, 5) { neverDialog = true }
+                        ClickRow("Never saved".t, if (n == 0) "No sites".t else "$n ${if (n == 1) "site" else "sites"}", 4, 5) { neverDialog = true }
                     }
 
-                    item { SectionLabel("Passkeys & other password managers") }
+                    item { SectionLabel("Passkeys & other password managers".t) }
                     item {
                         ToggleRow(
-                            "Android autofill in pages", Prefs.systemAutofill, 0, 5,
-                            "Let your autofill service (Google, Bitwarden, 1Password, Proton Pass, Samsung Pass…) fill sign-in forms",
+                            "Android autofill in pages".t, Prefs.systemAutofill, 0, 5,
+                            "Let your autofill service (Google, Bitwarden, 1Password, Proton Pass, Samsung Pass…) fill sign-in forms".t,
                         ) { Prefs.systemAutofill = it; Browser.viewEpoch++ }
                     }
                     item {
-                        ClickRow("Autofill service", "Choose which password manager fills apps and pages", 1, 5) {
+                        ClickRow("Autofill service".t, "Choose which password manager fills apps and pages".t, 1, 5) {
                             val i = Intent(android.provider.Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE).setData(android.net.Uri.parse("package:${activity.packageName}"))
                             runCatching { activity.startActivity(i) }.onFailure { runCatching { activity.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } }
                         }
                     }
                     item {
                         ClickRow(
-                            "Passkeys",
-                            if (Build.VERSION.SDK_INT >= 34) "Sites use the passkey providers you pick in Android: Google Password Manager, Bitwarden, 1Password…"
-                            else "Passkeys come from Google Password Manager on this Android version",
+                            "Passkeys".t,
+                            if (Build.VERSION.SDK_INT >= 34) "Sites use the passkey providers you pick in Android: Google Password Manager, Bitwarden, 1Password…".t
+                            else "Passkeys come from Google Password Manager on this Android version".t,
                             2, 5,
                         ) {
                             val i = if (Build.VERSION.SDK_INT >= 34) Intent("android.settings.CREDENTIAL_PROVIDER").setData(android.net.Uri.parse("package:${activity.packageName}"))
@@ -380,18 +381,18 @@ fun PasswordsScreen(activity: MainActivity, onBack: () -> Unit) {
                         }
                     }
                     item {
-                        ClickRow("Passkey not working?", "\"Browser signature does not match\" in Bitwarden and similar errors", 3, 5) { passkeyHelp = true }
+                        ClickRow("Passkey not working?".t, "\"Browser signature does not match\" in Bitwarden and similar errors".t, 3, 5) { passkeyHelp = true }
                     }
                     item {
-                        ClickRow("Import or export", "CSV from Chrome, Firefox, Bitwarden, 1Password, Proton Pass…", 4, 5) {
+                        ClickRow("Import or export".t, "CSV from Chrome, Firefox, Bitwarden, 1Password, Proton Pass…".t, 4, 5) {
                             activity.pickFiles(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/csv", "application/vnd.ms-excel", "*/*"), false, false) { uris ->
                                 val u = uris?.firstOrNull() ?: return@pickFiles
                                 Thread {
                                     val text = runCatching { activity.contentResolver.openInputStream(u)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
                                     activity.runOnUiThread {
                                         val n = text?.let { Vault.importCsv(it) } ?: 0
-                                        Browser.host?.snack(if (n > 0) "Imported $n ${if (n == 1) "password" else "passwords"}" else "No passwords found in that file", if (Vault.logins.isNotEmpty()) "Export" else null) {
-                                            activity.verifyUser("Export passwords") { ok -> if (ok) activity.exportPasswords(Vault.exportCsv()) }
+                                        Browser.host?.snack(if (n == 1) "Imported 1 password".t else if (n > 0) "Imported %s passwords".t(n) else "No passwords found in that file".t, if (Vault.logins.isNotEmpty()) "Export".t else null) {
+                                            activity.verifyUser("Export passwords".t) { ok -> if (ok) activity.exportPasswords(Vault.exportCsv()) }
                                         }
                                     }
                                 }.start()
@@ -401,15 +402,15 @@ fun PasswordsScreen(activity: MainActivity, onBack: () -> Unit) {
 
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            SectionLabel("Saved (${Vault.logins.size})", Modifier.weight(1f))
-                            if (Vault.logins.isNotEmpty()) TextButton({ activity.verifyUser("Export passwords") { ok -> if (ok) activity.exportPasswords(Vault.exportCsv()) } }, Modifier.padding(top = 12.dp)) {
-                                Text("Export")
+                            SectionLabel("Saved (%s)".t(Vault.logins.size), Modifier.weight(1f))
+                            if (Vault.logins.isNotEmpty()) TextButton({ activity.verifyUser("Export passwords".t) { ok -> if (ok) activity.exportPasswords(Vault.exportCsv()) } }, Modifier.padding(top = 12.dp)) {
+                                Text("Export".t)
                             }
                         }
                     }
                     if (Vault.logins.size > 6) item {
                         OutlinedTextField(
-                            query, { query = it }, placeholder = { Text("Search passwords") }, singleLine = true, shape = CircleShape,
+                            query, { query = it }, placeholder = { Text("Search passwords".t) }, singleLine = true, shape = CircleShape,
                             leadingIcon = { MIcon(Sym.Search, null) }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         )
                     }
@@ -422,21 +423,21 @@ fun PasswordsScreen(activity: MainActivity, onBack: () -> Unit) {
                                 Spacer(Modifier.width(14.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(l.host, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(l.username.ifBlank { "(no username)" }, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(l.username.ifBlank { "(no username)".t }, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                IconButton(onClick = { copySecret(activity, "Password", l.password, true) }) { MIcon(Sym.ContentCopy, "Copy password", tint = cs.onSurfaceVariant) }
+                                IconButton(onClick = { copySecret(activity, "Password".t, l.password, true) }) { MIcon(Sym.ContentCopy, "Copy password".t, tint = cs.onSurfaceVariant) }
                             }
                         }
                     }
                     if (Vault.logins.isEmpty()) item {
-                        Text("When you sign in to a site, Ark offers to save the password here. You can also import them from another browser or password manager.", color = cs.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                        Text("When you sign in to a site, Ark offers to save the password here. You can also import them from another browser or password manager.".t, color = cs.onSurfaceVariant, modifier = Modifier.padding(16.dp))
                     }
                 }
 
                 VaultTab.Cards -> {
-                    item { SectionLabel("Payment methods") }
-                    item { ToggleRow("Save and fill payment cards", Prefs.autofillCards, 0, 1, "Ark asks for your fingerprint or screen lock before filling a card") { Prefs.autofillCards = it; dev.vis.ark.browser.Engine.applySettings() } }
-                    item { SectionLabel("Cards (${Vault.cards.size})") }
+                    item { SectionLabel("Payment methods".t) }
+                    item { ToggleRow("Save and fill payment cards".t, Prefs.autofillCards, 0, 1, "Ark asks for your fingerprint or screen lock before filling a card".t) { Prefs.autofillCards = it; dev.vis.ark.browser.Engine.applySettings() } }
+                    item { SectionLabel("Cards (%s)".t(Vault.cards.size)) }
                     itemsIndexed(Vault.cards, key = { _, c -> c.guid }) { i, c ->
                         Surface(shape = segmentShape(i, Vault.cards.size), color = cs.surfaceContainerLow, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
                             Row(Modifier.padding(start = 18.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -444,17 +445,17 @@ fun PasswordsScreen(activity: MainActivity, onBack: () -> Unit) {
                                     Text("${c.brand} •••• ${c.last4}", style = MaterialTheme.typography.titleSmall)
                                     Text(c.name + expiry(c.expMonth, c.expYear), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                                 }
-                                IconButton(onClick = { Vault.deleteCard(c.guid) }) { MIcon(Sym.Delete, "Delete", tint = cs.onSurfaceVariant) }
+                                IconButton(onClick = { Vault.deleteCard(c.guid) }) { MIcon(Sym.Delete, "Delete".t, tint = cs.onSurfaceVariant) }
                             }
                         }
                     }
-                    if (Vault.cards.isEmpty()) item { Text("Cards you enter on checkout pages can be saved here.", color = cs.onSurfaceVariant, modifier = Modifier.padding(16.dp)) }
+                    if (Vault.cards.isEmpty()) item { Text("Cards you enter on checkout pages can be saved here.".t, color = cs.onSurfaceVariant, modifier = Modifier.padding(16.dp)) }
                 }
 
                 VaultTab.Addresses -> {
-                    item { SectionLabel("Addresses") }
-                    item { ToggleRow("Save and fill addresses", Prefs.autofillAddresses, 0, 1, "Shipping, billing, phone and email") { Prefs.autofillAddresses = it; dev.vis.ark.browser.Engine.applySettings() } }
-                    item { SectionLabel("Saved (${Vault.addresses.size})") }
+                    item { SectionLabel("Addresses".t) }
+                    item { ToggleRow("Save and fill addresses".t, Prefs.autofillAddresses, 0, 1, "Shipping, billing, phone and email".t) { Prefs.autofillAddresses = it; dev.vis.ark.browser.Engine.applySettings() } }
+                    item { SectionLabel("Saved (%s)".t(Vault.addresses.size)) }
                     itemsIndexed(Vault.addresses, key = { _, a -> a.guid }) { i, a ->
                         Surface(onClick = { addAddress = a }, shape = segmentShape(i, Vault.addresses.size), color = cs.surfaceContainerLow, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
                             Row(Modifier.padding(start = 18.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -462,11 +463,11 @@ fun PasswordsScreen(activity: MainActivity, onBack: () -> Unit) {
                                     Text(a.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(listOf(a["email"], a["tel"]).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                                 }
-                                IconButton(onClick = { Vault.deleteAddress(a.guid) }) { MIcon(Sym.Delete, "Delete", tint = cs.onSurfaceVariant) }
+                                IconButton(onClick = { Vault.deleteAddress(a.guid) }) { MIcon(Sym.Delete, "Delete".t, tint = cs.onSurfaceVariant) }
                             }
                         }
                     }
-                    if (Vault.addresses.isEmpty()) item { Text("Addresses you fill in on forms can be saved here.", color = cs.onSurfaceVariant, modifier = Modifier.padding(16.dp)) }
+                    if (Vault.addresses.isEmpty()) item { Text("Addresses you fill in on forms can be saved here.".t, color = cs.onSurfaceVariant, modifier = Modifier.padding(16.dp)) }
                 }
             }
         }
@@ -481,54 +482,54 @@ fun PasswordsScreen(activity: MainActivity, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { passkeyHelp = false },
             icon = { MIcon(Sym.Password, null) },
-            title = { Text("Passkeys in other apps") },
+            title = { Text("Passkeys in other apps".t) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     when {
-                        check == null -> Text("Couldn't read Ark's signature on this phone.")
+                        check == null -> Text("Couldn't read Ark's signature on this phone.".t)
                         check.rotated -> {
-                            Text("This phone still remembers the signing key Ark used before version 1.6.0.")
+                            Text("This phone still remembers the signing key Ark used before version 1.6.0.".t)
                             Text(
-                                "Bitwarden and other password apps check a browser against its oldest key, so they will refuse " +
-                                    "passkeys from Ark until Ark is installed fresh: export your passwords (Import or export), " +
-                                    "uninstall Ark, install the latest version from GitHub, then import them again.",
+                                "Bitwarden and other password apps check a browser against its oldest key, so they will refuse ".t +
+                                    "passkeys from Ark until Ark is installed fresh: export your passwords (Import or export), ".t +
+                                    "uninstall Ark, install the latest version from GitHub, then import them again.".t,
                             )
                         }
                         else -> {
-                            Text("Ark's signature on this phone is fine.")
+                            Text("Ark's signature on this phone is fine.".t)
                             Text(
-                                "If Bitwarden says the browser signature doesn't match, it remembers Ark from an older version. " +
-                                    "In Bitwarden, open Settings › Autofill › Passkey management › Privileged apps, remove Ark from " +
-                                    "\"Trusted by You\", then use the passkey again and trust Ark when Bitwarden asks.",
+                                "If Bitwarden says the browser signature doesn't match, it remembers Ark from an older version. ".t +
+                                    "In Bitwarden, open Settings › Autofill › Passkey management › Privileged apps, remove Ark from ".t +
+                                    "\"Trusted by You\", then use the passkey again and trust Ark when Bitwarden asks.".t,
                             )
                         }
                     }
                     if (check != null) Text(
-                        "Ark's SHA-256 fingerprint:\n${check.current}",
+                        "Ark's SHA-256 fingerprint:\n%s".t(check.current),
                         style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = cs.onSurfaceVariant,
                     )
                 }
             },
             confirmButton = { TextButton({ passkeyHelp = false }) { Text("OK") } },
-            dismissButton = check?.let { c -> { TextButton({ copySecret(activity, "Fingerprint", c.current, sensitive = false) }) { Text("Copy fingerprint") } } },
+            dismissButton = check?.let { c -> { TextButton({ copySecret(activity, "Fingerprint".t, c.current, sensitive = false) }) { Text("Copy fingerprint".t) } } },
         )
     }
 
     if (neverDialog) AlertDialog(
         onDismissRequest = { neverDialog = false },
-        title = { Text("Never saved") },
+        title = { Text("Never saved".t) },
         text = {
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                if (Prefs.neverSave.isEmpty()) Text("Sites where you tap “Never for this site” show up here.")
+                if (Prefs.neverSave.isEmpty()) Text("Sites where you tap “Never for this site” show up here.".t)
                 Prefs.neverSave.toList().forEach { site ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(site, Modifier.weight(1f))
-                        IconButton(onClick = { Prefs.setNeverSave(site, false) }) { MIcon(Sym.Close, "Remove") }
+                        IconButton(onClick = { Prefs.setNeverSave(site, false) }) { MIcon(Sym.Close, "Remove".t) }
                     }
                 }
             }
         },
-        confirmButton = { TextButton({ neverDialog = false }) { Text("Done") } },
+        confirmButton = { TextButton({ neverDialog = false }) { Text("Done".t) } },
     )
 }
 
@@ -546,30 +547,30 @@ private fun LoginDialog(login: Vault.Login?, onDismiss: () -> Unit, onOpenSite: 
     }.getOrNull()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(login?.host ?: "Add password") },
+        title = { Text(login?.host ?: "Add password".t) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (login == null) OutlinedTextField(site, { site = it }, label = { Text("Website") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                if (login == null) OutlinedTextField(site, { site = it }, label = { Text("Website".t) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
                 OutlinedTextField(
-                    user, { user = it }, label = { Text("Username") }, singleLine = true,
-                    trailingIcon = { if (user.isNotEmpty()) IconButton(onClick = { copySecret(ctx, "Username", user, false) }) { MIcon(Sym.ContentCopy, "Copy username") } },
+                    user, { user = it }, label = { Text("Username".t) }, singleLine = true,
+                    trailingIcon = { if (user.isNotEmpty()) IconButton(onClick = { copySecret(ctx, "Username".t, user, false) }) { MIcon(Sym.ContentCopy, "Copy username".t) } },
                 )
                 OutlinedTextField(
-                    pass, { pass = it }, label = { Text("Password") }, singleLine = true,
+                    pass, { pass = it }, label = { Text("Password".t) }, singleLine = true,
                     visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     trailingIcon = {
                         Row {
-                            IconButton(onClick = { show = !show }) { MIcon(if (show) Sym.VisibilityOff else Sym.Password, if (show) "Hide" else "Show") }
-                            IconButton(onClick = { copySecret(ctx, "Password", pass, true) }) { MIcon(Sym.ContentCopy, "Copy password") }
+                            IconButton(onClick = { show = !show }) { MIcon(if (show) Sym.VisibilityOff else Sym.Password, if (show) "Hide".t else "Show".t) }
+                            IconButton(onClick = { copySecret(ctx, "Password".t, pass, true) }) { MIcon(Sym.ContentCopy, "Copy password".t) }
                         }
                     },
                 )
                 if (login != null) Row {
-                    TextButton(onOpenSite) { Text("Open site") }
+                    TextButton(onOpenSite) { Text("Open site".t) }
                     Spacer(Modifier.weight(1f))
-                    TextButton({ confirmDelete = true }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                    TextButton({ confirmDelete = true }) { Text("Delete".t, color = MaterialTheme.colorScheme.error) }
                 }
             }
         },
@@ -577,16 +578,16 @@ private fun LoginDialog(login: Vault.Login?, onDismiss: () -> Unit, onOpenSite: 
             TextButton(enabled = origin != null && pass.isNotEmpty(), onClick = {
                 Vault.upsertLogin(origin ?: return@TextButton, user, pass, login?.formActionOrigin, login?.httpRealm, login?.guid)
                 onDismiss()
-            }) { Text("Save") }
+            }) { Text("Save".t) }
         },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel".t) } },
     )
     if (confirmDelete && login != null) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("Delete this password?") },
-        text = { Text("${login.username.ifBlank { "(no username)" }} on ${login.host}") },
-        confirmButton = { TextButton({ Vault.deleteLogin(login.guid); confirmDelete = false; onDismiss() }) { Text("Delete") } },
-        dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } },
+        title = { Text("Delete this password?".t) },
+        text = { Text("%s on %s".t(login.username.ifBlank { "(no username)".t }, login.host)) },
+        confirmButton = { TextButton({ Vault.deleteLogin(login.guid); confirmDelete = false; onDismiss() }) { Text("Delete".t) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel".t) } },
     )
 }
 
@@ -600,14 +601,14 @@ private fun CardDialog(onDismiss: () -> Unit) {
     val ok = digits.length in 12..19 && month.toIntOrNull() in 1..12 && (year.toIntOrNull() ?: 0) > 0
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add card") },
+        title = { Text("Add card".t) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(number, { number = it }, label = { Text("Card number") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                OutlinedTextField(name, { name = it }, label = { Text("Name on card") }, singleLine = true)
+                OutlinedTextField(number, { number = it }, label = { Text("Card number".t) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(name, { name = it }, label = { Text("Name on card".t) }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(month, { month = it.take(2) }, label = { Text("MM") }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    OutlinedTextField(year, { year = it.take(4) }, label = { Text("YYYY") }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(year, { year = it.take(4) }, label = { Text("YYYY".t) }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 }
             }
         },
@@ -615,15 +616,15 @@ private fun CardDialog(onDismiss: () -> Unit) {
             TextButton(enabled = ok, onClick = {
                 val y = if (year.length == 2) "20$year" else year
                 Vault.upsertCard(name.trim(), digits, month.toInt().toString(), y); onDismiss()
-            }) { Text("Save") }
+            }) { Text("Save".t) }
         },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel".t) } },
     )
 }
 
-private val ADDRESS_LABELS = mapOf(
-    "name" to "Full name", "organization" to "Organization", "streetAddress" to "Street address", "addressLevel2" to "City",
-    "addressLevel1" to "State / province", "postalCode" to "Postal code", "country" to "Country (e.g. US, IT)", "tel" to "Phone", "email" to "Email",
+private val ADDRESS_LABELS get() = mapOf(
+    "name" to "Full name".t, "organization" to "Organization".t, "streetAddress" to "Street address".t, "addressLevel2" to "City".t,
+    "addressLevel1" to "State / province".t, "postalCode" to "Postal code".t, "country" to "Country (e.g. US, IT)".t, "tel" to "Phone".t, "email" to "Email".t,
 )
 
 @Composable
@@ -631,7 +632,7 @@ private fun AddressDialog(a: Vault.Address, onDismiss: () -> Unit) {
     val values = remember { mutableStateOf(ADDRESS_LABELS.keys.associateWith { a[it] }) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (a.guid.isBlank()) "Add address" else "Edit address") },
+        title = { Text(if (a.guid.isBlank()) "Add address".t else "Edit address".t) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ADDRESS_LABELS.forEach { (k, label) ->
@@ -646,9 +647,9 @@ private fun AddressDialog(a: Vault.Address, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(enabled = values.value.values.any { it.isNotBlank() }, onClick = {
                 Vault.upsertAddress(a.fields + values.value, a.guid.ifBlank { null }); onDismiss()
-            }) { Text("Save") }
+            }) { Text("Save".t) }
         },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel".t) } },
     )
 }
 

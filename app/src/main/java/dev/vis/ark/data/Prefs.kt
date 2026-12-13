@@ -1,5 +1,6 @@
 package dev.vis.ark.data
 
+import dev.vis.ark.t
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.mutableStateListOf
@@ -59,6 +60,7 @@ object Prefs {
 
     // Appearance
     var themeMode by Pref("themeMode", 0)          // 0 system, 1 light, 2 dark
+    var language by Pref("language", "")           // "" follows the phone; otherwise a code from Lang.NAMES
     var oled by Pref("oled", false)
     var dynamicColor by Pref("dynamicColor", true)
     var webTheme by Pref("webTheme", 0)            // 0 follow app, 1 light, 2 dark

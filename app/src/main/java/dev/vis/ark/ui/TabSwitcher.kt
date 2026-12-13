@@ -2,6 +2,7 @@
 
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -104,22 +105,22 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                     val normalCount = Browser.tabs.count { !it.private }
                     val privCount = Browser.tabs.count { it.private }
                     ToggleButton(checked = !privateMode, onCheckedChange = { privateMode = false }, shapes = androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()) {
-                        Text("Tabs · $normalCount")
+                        Text("Tabs · %s".t(normalCount))
                     }
                     ToggleButton(checked = privateMode, onCheckedChange = { privateMode = true }, shapes = androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()) {
-                        Text("Private · $privCount")
+                        Text("Private · %s".t(privCount))
                     }
                 }
                 // Reopen the tab closed last (the full list is in History).
-                if (!privateMode && Browser.closed.isNotEmpty()) IconButton(onClick = { Browser.reopenLast(); onClose() }) { MIcon(Sym.History, "Reopen closed tab") }
-                IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { MIcon(if (searching) Sym.Close else Sym.Search, if (searching) "Stop searching tabs" else "Search tabs") }
-                IconButton(onClick = onSettings) { MIcon(Sym.Settings, "Settings") }
+                if (!privateMode && Browser.closed.isNotEmpty()) IconButton(onClick = { Browser.reopenLast(); onClose() }) { MIcon(Sym.History, "Reopen closed tab".t) }
+                IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { MIcon(if (searching) Sym.Close else Sym.Search, if (searching) "Stop searching tabs".t else "Search tabs".t) }
+                IconButton(onClick = onSettings) { MIcon(Sym.Settings, "Settings".t) }
             }
             if (searching) {
                 val focus = remember { androidx.compose.ui.focus.FocusRequester() }
                 androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
                 androidx.compose.material3.OutlinedTextField(
-                    query, { query = it }, placeholder = { Text("Search open tabs") }, singleLine = true, shape = CircleShape,
+                    query, { query = it }, placeholder = { Text("Search open tabs".t) }, singleLine = true, shape = CircleShape,
                     leadingIcon = { MIcon(Sym.Search, null) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).focusRequester(focus),
                 )
@@ -136,8 +137,8 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                         ) { MIcon(Sym.Add, null, Modifier.size(56.dp), tint = cs.onPrimaryContainer) }
                         Spacer(Modifier.height(20.dp))
                         val nothingFound = searching && needle.isNotEmpty()
-                        Text(if (nothingFound) "No tab matches" else if (privateMode) "No private tabs" else "No open tabs", style = MaterialTheme.typography.headlineSmall)
-                        Text(if (nothingFound) "Try a word from its title or address" else "Tap + to start browsing", color = cs.onSurfaceVariant)
+                        Text(if (nothingFound) "No tab matches".t else if (privateMode) "No private tabs".t else "No open tabs".t, style = MaterialTheme.typography.headlineSmall)
+                        Text(if (nothingFound) "Try a word from its title or address".t else "Tap + to start browsing".t, color = cs.onSurfaceVariant)
                     }
                 } else if (grid || searching) {
                     LazyVerticalGrid(
@@ -182,11 +183,11 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
             ) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     IconButton(onClick = { grid = !grid }, modifier = Modifier.size(56.dp)) {
-                        MIcon(if (grid) Sym.ViewCarousel else Sym.GridView, if (grid) "Card view" else "Grid view", Modifier.size(28.dp))
+                        MIcon(if (grid) Sym.ViewCarousel else Sym.GridView, if (grid) "Card view".t else "Grid view".t, Modifier.size(28.dp))
                     }
                 }
                 Surface(onClick = { onNewTab(privateMode) }, shape = CircleShape, color = cs.surfaceContainerHighest, modifier = Modifier.width(118.dp).height(58.dp)) {
-                    Box(contentAlignment = Alignment.Center) { MIcon(Sym.Add, "New tab", Modifier.size(30.dp)) }
+                    Box(contentAlignment = Alignment.Center) { MIcon(Sym.Add, "New tab".t, Modifier.size(30.dp)) }
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     androidx.compose.material3.TextButton(
@@ -194,7 +195,7 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                         onClick = {
                             Browser.closeAll(privateMode)
                         },
-                    ) { Text("Clear", style = MaterialTheme.typography.titleMedium) }
+                    ) { Text("Clear".t, style = MaterialTheme.typography.titleMedium) }
                 }
             }
         }
@@ -217,7 +218,7 @@ private fun SpacesRow(onCreate: () -> Unit, onEdit: (dev.vis.ark.data.Spaces.Spa
         if (spaces.isNotEmpty()) item {
             val sel = dev.vis.ark.data.Prefs.space == 0
             Surface(onClick = { dev.vis.ark.data.Prefs.space = 0 }, shape = CircleShape, color = if (sel) cs.inverseSurface else cs.surfaceContainerHigh) {
-                Text("All", color = if (sel) cs.inverseOnSurface else cs.onSurface, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+                Text("All".t, color = if (sel) cs.inverseOnSurface else cs.onSurface, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
             }
         }
         rowItems(spaces, key = { it.id }) { sp ->
@@ -226,7 +227,7 @@ private fun SpacesRow(onCreate: () -> Unit, onEdit: (dev.vis.ark.data.Spaces.Spa
             val on = if (c.luminance() > 0.5f) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White
             Row(
                 Modifier.clip(CircleShape).background(if (sel) c else c.copy(alpha = 0.22f))
-                    .combinedClickable(onClick = { dev.vis.ark.data.Prefs.space = sp.id }, onLongClick = { onEdit(sp) }, onLongClickLabel = "Edit space")
+                    .combinedClickable(onClick = { dev.vis.ark.data.Prefs.space = sp.id }, onLongClick = { onEdit(sp) }, onLongClickLabel = "Edit space".t)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -238,7 +239,7 @@ private fun SpacesRow(onCreate: () -> Unit, onEdit: (dev.vis.ark.data.Spaces.Spa
             Surface(onClick = onCreate, shape = CircleShape, color = cs.surfaceContainerHigh) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     MIcon(Sym.Add, null, Modifier.size(18.dp))
-                    if (spaces.isEmpty()) { Spacer(Modifier.width(6.dp)); Text("New space", style = MaterialTheme.typography.labelLarge) }
+                    if (spaces.isEmpty()) { Spacer(Modifier.width(6.dp)); Text("New space".t, style = MaterialTheme.typography.labelLarge) }
                 }
             }
         }
@@ -255,13 +256,13 @@ private fun SpaceDialog(sp: dev.vis.ark.data.Spaces.Space?, onDone: () -> Unit) 
     var color by remember { mutableStateOf(sp?.color ?: SPACE_COLORS[(dev.vis.ark.data.Spaces.list.size + 1) % SPACE_COLORS.size]) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDone,
-        title = { Text(if (sp == null) "New space" else "Edit space") },
+        title = { Text(if (sp == null) "New space".t else "Edit space".t) },
         text = {
             Column {
-                androidx.compose.material3.OutlinedTextField(name, { name = it.take(24) }, singleLine = true, shape = RoundedCornerShape(16.dp), label = { Text("Name") }, placeholder = { Text("Work, Shopping, Trip…") }, modifier = Modifier.fillMaxWidth())
+                androidx.compose.material3.OutlinedTextField(name, { name = it.take(24) }, singleLine = true, shape = RoundedCornerShape(16.dp), label = { Text("Name".t) }, placeholder = { Text("Work, Shopping, Trip…".t) }, modifier = Modifier.fillMaxWidth())
                 androidx.compose.material3.OutlinedTextField(
                     emoji, { v -> emoji = v.trim().let { t -> java.text.BreakIterator.getCharacterInstance().let { b -> b.setText(t); val end = b.next(); if (end > 0) t.substring(0, end) else "" } } },
-                    singleLine = true, shape = RoundedCornerShape(16.dp), label = { Text("Emoji (optional)") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    singleLine = true, shape = RoundedCornerShape(16.dp), label = { Text("Emoji (optional)".t) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 14.dp)) {
                     rowItems(SPACE_COLORS) { c ->
@@ -269,7 +270,7 @@ private fun SpaceDialog(sp: dev.vis.ark.data.Spaces.Space?, onDone: () -> Unit) 
                             Modifier.size(36.dp).clip(if (c == color) MaterialShapes.Cookie9Sided.toShape() else CircleShape).background(androidx.compose.ui.graphics.Color(c))
                                 .clickable { color = c },
                             contentAlignment = Alignment.Center,
-                        ) { if (c == color) MIcon(Sym.Check, "Selected", Modifier.size(18.dp), tint = androidx.compose.ui.graphics.Color.White) }
+                        ) { if (c == color) MIcon(Sym.Check, "Selected".t, Modifier.size(18.dp), tint = androidx.compose.ui.graphics.Color.White) }
                     }
                 }
             }
@@ -279,11 +280,11 @@ private fun SpaceDialog(sp: dev.vis.ark.data.Spaces.Space?, onDone: () -> Unit) 
                 if (sp == null) dev.vis.ark.data.Spaces.add(name, color, emoji)?.let { dev.vis.ark.data.Prefs.space = it.id }
                 else dev.vis.ark.data.Spaces.update(sp.copy(name = name.trim(), color = color, emoji = emoji))
                 onDone()
-            }) { Text(if (sp == null) "Create" else "Save") }
+            }) { Text(if (sp == null) "Create".t else "Save".t) }
         },
         dismissButton = {
-            if (sp != null) androidx.compose.material3.TextButton(onClick = { dev.vis.ark.data.Spaces.delete(sp.id); onDone() }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-            else androidx.compose.material3.TextButton(onClick = onDone) { Text("Cancel") }
+            if (sp != null) androidx.compose.material3.TextButton(onClick = { dev.vis.ark.data.Spaces.delete(sp.id); onDone() }) { Text("Delete".t, color = MaterialTheme.colorScheme.error) }
+            else androidx.compose.material3.TextButton(onClick = onDone) { Text("Cancel".t) }
         },
     )
 }
@@ -292,7 +293,7 @@ private fun SpaceDialog(sp: dev.vis.ark.data.Spaces.Space?, onDone: () -> Unit) 
 private fun MoveToSpaceDialog(t: Tab, onDone: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDone,
-        title = { Text("Move to space") },
+        title = { Text("Move to space".t) },
         text = {
             Column {
                 (listOf<dev.vis.ark.data.Spaces.Space?>(null) + dev.vis.ark.data.Spaces.list).forEach { sp ->
@@ -302,13 +303,13 @@ private fun MoveToSpaceDialog(t: Tab, onDone: () -> Unit) {
                     ) {
                         Box(Modifier.size(14.dp).clip(CircleShape).background(sp?.let { androidx.compose.ui.graphics.Color(it.color) } ?: MaterialTheme.colorScheme.outlineVariant))
                         Spacer(Modifier.width(12.dp))
-                        Text((sp?.emoji?.let { "$it " } ?: "") + (sp?.name ?: "No space"), Modifier.weight(1f))
-                        if ((sp?.id ?: 0) == t.space) MIcon(Sym.Check, "Current")
+                        Text((sp?.emoji?.let { "$it " } ?: "") + (sp?.name ?: "No space".t), Modifier.weight(1f))
+                        if ((sp?.id ?: 0) == t.space) MIcon(Sym.Check, "Current".t)
                     }
                 }
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("Cancel") } },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("Cancel".t) } },
     )
 }
 
@@ -345,25 +346,25 @@ private fun TabCard(t: Tab, compact: Boolean, onOpen: () -> Unit, onCloseTab: ()
             if (!t.private && dev.vis.ark.data.Spaces.list.isNotEmpty()) {
                 val sp = dev.vis.ark.data.Spaces.byId(t.space)
                 Box(
-                    Modifier.size(if (compact) 32.dp else 40.dp).clip(CircleShape).clickable(onClickLabel = "Move to space", onClick = onSpace),
+                    Modifier.size(if (compact) 32.dp else 40.dp).clip(CircleShape).clickable(onClickLabel = "Move to space".t, onClick = onSpace),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (sp == null) MIcon(Sym.Workspaces, "No space", Modifier.size(if (compact) 16.dp else 20.dp), tint = cs.onSurfaceVariant)
+                    if (sp == null) MIcon(Sym.Workspaces, "No space".t, Modifier.size(if (compact) 16.dp else 20.dp), tint = cs.onSurfaceVariant)
                     else if (sp.emoji.isNotBlank()) Text(sp.emoji)
                     else Box(Modifier.size(12.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(sp.color)))
                 }
             }
             // A sleeping tab: its page isn't loaded, it comes back when you open it.
-            if (t.asleep) MIcon(Sym.Bedtime, "Asleep", Modifier.padding(horizontal = 4.dp).size(if (compact) 15.dp else 18.dp), tint = cs.onSurfaceVariant)
-            if (compact) IconButton(onClick = onCloseTab, modifier = Modifier.size(48.dp)) { MIcon(Sym.Close, "Close tab", Modifier.size(20.dp), tint = cs.onSurfaceVariant) }
+            if (t.asleep) MIcon(Sym.Bedtime, "Asleep".t, Modifier.padding(horizontal = 4.dp).size(if (compact) 15.dp else 18.dp), tint = cs.onSurfaceVariant)
+            if (compact) IconButton(onClick = onCloseTab, modifier = Modifier.size(48.dp)) { MIcon(Sym.Close, "Close tab".t, Modifier.size(20.dp), tint = cs.onSurfaceVariant) }
         }
         val shape = RoundedCornerShape(rd(if (compact) 24.dp else 40.dp))
         Surface(
             onClick = onOpen, shape = shape, color = cs.surfaceContainerHigh,
             border = if (t.id == Browser.currentId) androidx.compose.foundation.BorderStroke(3.dp, cs.primary) else null,
             modifier = Modifier.fillMaxWidth().aspectRatio(if (compact) 0.72f else 0.6f).semantics {
-                contentDescription = "Open " + t.displayTitle
-                customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction("Close tab") { onCloseTab(); true })
+                contentDescription = "Open ".t + t.displayTitle
+                customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction("Close tab".t) { onCloseTab(); true })
             },
         ) {
             // Previews live on disk and are read in when a card comes into view; only a handful stay decoded.

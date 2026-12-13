@@ -3,11 +3,11 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:background="@drawable/widget_bg" android:padding="12dp">
     <TextView android:id="@+id/widget_pins_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Pinned" android:textColor="@color/widget_accent" android:textSize="14sp" android:textStyle="bold"
+        android:text="@string/widget_pinned" android:textColor="@color/widget_accent" android:textSize="14sp" android:textStyle="bold"
         android:paddingStart="6dp" android:paddingBottom="8dp" />
     <GridView android:id="@+id/widget_pins_grid" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:numColumns="auto_fit" android:columnWidth="72dp" android:verticalSpacing="6dp" android:horizontalSpacing="6dp"
         android:stretchMode="columnWidth" />
     <TextView android:id="@+id/widget_pins_empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:gravity="center" android:text="Pin sites from Ark's menu to see them here" android:textColor="@color/widget_fg" android:textSize="13sp" />
+        android:gravity="center" android:text="@string/widget_pins_empty" android:textColor="@color/widget_fg" android:textSize="13sp" />
 </LinearLayout>

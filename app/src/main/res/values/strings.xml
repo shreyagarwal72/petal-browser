@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- What Android itself shows for Ark: widgets, their names in the widget picker, and Ark's entries in other
+     apps' menus. Everything inside Ark is in the Kotlin code, translated through assets/lang (see Lang.kt). -->
 <resources>
     <string name="widget_search_desc">Search the web with Ark</string>
     <string name="widget_pins_desc">Your pinned sites, one tap away</string>
+    <string name="widget_search_name">Ark search</string>
+    <string name="widget_pins_name">Ark pinned sites</string>
+    <string name="widget_pinned">Pinned</string>
+    <string name="widget_pins_empty">Pin sites from Ark\'s menu to see them here</string>
+    <string name="widget_search_hint">Search or type an address</string>
+    <string name="widget_private">New private tab</string>
+    <string name="search_in_ark">Search in Ark</string>
+    <string name="web_app">Web app</string>
 </resources>

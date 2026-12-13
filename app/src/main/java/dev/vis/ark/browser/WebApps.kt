@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -68,7 +69,7 @@ object WebApps {
     /** Reads the manifest, fetches the icon, saves the app and asks the launcher to pin it. Call off the main thread. */
     fun install(ctx: Context, t: Tab): App {
         load()
-        val m = t.manifest ?: error("This page isn't an app")
+        val m = t.manifest ?: error("This page isn't an app".t)
         fun abs(u: String?) = u?.takeIf { it.isNotBlank() }?.let { runCatching { URL(URL(t.url), it).toString() }.getOrNull() }
         val start = abs(m.optString("start_url")) ?: t.url
         val scope = abs(m.optString("scope")) ?: (start.substringBeforeLast('/') + "/")
@@ -131,11 +132,11 @@ object WebApps {
 
     private fun pin(ctx: Context, app: App) {
         val sm = ctx.getSystemService(ShortcutManager::class.java)
-        if (sm?.isRequestPinShortcutSupported != true) { Browser.host?.snack("Your launcher doesn't support adding apps"); return }
+        if (sm?.isRequestPinShortcutSupported != true) { Browser.host?.snack("Your launcher doesn't support adding apps".t); return }
         val info = ShortcutInfo.Builder(ctx, app.id).setShortLabel(app.name.take(24)).setLongLabel(app.name)
             .setIcon(icon(ctx, app)).setIntent(launchIntent(ctx, app)).build()
         runCatching { sm.requestPinShortcut(info, null) }
-        Browser.host?.snack("${app.name} installed")
+        Browser.host?.snack("Installed %s".t(app.name))
     }
 
     const val SHARE_CATEGORY = "dev.vis.ark.WEBAPP_SHARE"
@@ -172,7 +173,7 @@ object WebApps {
     fun remove(ctx: Context, app: App) {
         apps.remove(app); save()
         iconFile(ctx, app.id).delete()
-        runCatching { ctx.getSystemService(ShortcutManager::class.java)?.disableShortcuts(listOf(app.id), "${app.name} was removed from Ark") }
+        runCatching { ctx.getSystemService(ShortcutManager::class.java)?.disableShortcuts(listOf(app.id), "%s was removed from Ark".t(app.name)) }
         publishShare(ctx)
     }
 

@@ -2,6 +2,7 @@
 
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.os.Build
@@ -141,7 +142,7 @@ fun SearchSheetContent(
         Row(Modifier.padding(start = 28.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 if (value.text.isEmpty()) Text(
-                    if (private) "Search privately…" else "Search…",
+                    if (private) "Search privately…".t else "Search…".t,
                     style = MaterialTheme.typography.headlineSmall, color = cs.onSurfaceVariant,
                 )
                 BasicTextField(
@@ -164,13 +165,13 @@ fun SearchSheetContent(
                     cursorBrush = SolidColor(cs.primary),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Search, autoCorrectEnabled = false),
                     keyboardActions = KeyboardActions(onSearch = { go(value.text) }, onGo = { go(value.text) }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Search or type an address" },
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Search or type an address".t },
                 )
             }
-            if (value.text.isNotEmpty()) IconButton(onClick = { completing = false; value = TextFieldValue("") }) { MIcon(Sym.Close, "Clear") }
-            IconButton(onClick = { activity.voice { go(it) } }) { MIcon(Sym.Mic, "Voice search", Modifier.size(28.dp), tint = cs.onSurfaceVariant) }
+            if (value.text.isNotEmpty()) IconButton(onClick = { completing = false; value = TextFieldValue("") }) { MIcon(Sym.Close, "Clear".t) }
+            IconButton(onClick = { activity.voice { go(it) } }) { MIcon(Sym.Mic, "Voice search".t, Modifier.size(28.dp), tint = cs.onSurfaceVariant) }
             androidx.compose.material3.IconToggleButton(checked = private, onCheckedChange = { private = it }) {
-                MIcon(Sym.VisibilityOff, "Private", Modifier.size(26.dp), tint = if (private) cs.onTertiaryContainer else cs.onSurfaceVariant)
+                MIcon(Sym.VisibilityOff, "Private".t, Modifier.size(26.dp), tint = if (private) cs.onTertiaryContainer else cs.onSurfaceVariant)
             }
         }
     }
@@ -179,14 +180,14 @@ fun SearchSheetContent(
         if (clip != null) {
             Spacer(Modifier.height(12.dp))
             // On Android 12+ the link itself is only read (with the system's paste notice) once it's tapped.
-            SuggestionRow(Sym.ContentPaste, "Open copied link", clip?.takeIf { it.isNotEmpty() }, onClick = {
+            SuggestionRow(Sym.ContentPaste, "Open copied link".t, clip?.takeIf { it.isNotEmpty() }, onClick = {
                 val known = clip.orEmpty()
                 if (known.isNotEmpty()) go(known) else scope.launch { readClip()?.let { go(it) } ?: run { clip = null } }
             })
         }
-        Text("Pinned", style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp, top = 26.dp, bottom = 14.dp))
+        Text("Pinned".t, style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp, top = 26.dp, bottom = 14.dp))
         if (Prefs.visiblePins().isEmpty()) {
-            Text("Pin sites from the menu to see them here.", color = cs.onSurfaceVariant, modifier = Modifier.padding(6.dp))
+            Text("Pin sites from the menu to see them here.".t, color = cs.onSurfaceVariant, modifier = Modifier.padding(6.dp))
         } else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 8.dp)) {
             items(Prefs.visiblePins(), key = { it.url }) { pin ->
                 val host = android.net.Uri.parse(pin.url).host?.removePrefix("www.") ?: pin.url
@@ -194,7 +195,7 @@ fun SearchSheetContent(
                     shape = RoundedCornerShape(20.dp), color = cs.surfaceContainerHighest,
                     modifier = Modifier.size(width = 136.dp, height = 84.dp).combinedClickable(
                         onClick = { go(pin.url) },
-                        onLongClick = { Prefs.removePin(pin); Browser.host?.snack("Unpinned ${pin.title}") },
+                        onLongClick = { Prefs.removePin(pin); Browser.host?.snack("Unpinned %s".t(pin.title)) },
                     ),
                 ) {
                     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -210,17 +211,17 @@ fun SearchSheetContent(
         val openTabs = Browser.tabs.filter { (it.title.contains(q, true) || it.url.contains(q, true)) && it.id != Browser.currentId && it.private == private }.take(3)
         LazyColumn(Modifier.heightIn(max = 380.dp)) {
             if (completing) item {
-                SuggestionRow(Sym.Public, Search.resolve(value.text), "Go to site", onClick = { go(value.text) })
+                SuggestionRow(Sym.Public, Search.resolve(value.text), "Go to site".t, onClick = { go(value.text) })
             } else if (Search.isUrlLike(q)) item {
-                SuggestionRow(Sym.Public, Search.resolve(q), "Go to site", onClick = { go(q) })
+                SuggestionRow(Sym.Public, Search.resolve(q), "Go to site".t, onClick = { go(q) })
             }
             // Also while a word is being finished to a site from history ("weather" → weather.com): the
             // typed part may well be a question, and hiding the button then made it vanish most of the time.
             if (canBrowse && !Search.isUrlLike(q)) item(key = "browse") {
-                SuggestionRow(Sym.Bolt, "Browse for me", "Reads the top results and answers “$q”", onClick = { onBrowse(q) })
+                SuggestionRow(Sym.Bolt, "Browse for me".t, "Reads the top results and answers “%s”".t(q), onClick = { onBrowse(q) })
             }
             items(openTabs, key = { "t" + it.id }) { t ->
-                SuggestionRow(Sym.Tab, t.displayTitle, "Switch to tab · ${t.host}", onClick = { Browser.select(t); onDone() })
+                SuggestionRow(Sym.Tab, t.displayTitle, "Switch to tab · %s".t(t.host), onClick = { Browser.select(t); onDone() })
             }
             items(local, key = { "h" + it.url }) { h ->
                 SuggestionRow(Sym.History, h.title.ifBlank { h.url }, h.url, onClick = { go(h.url) })
@@ -230,7 +231,7 @@ fun SearchSheetContent(
                     onBrowse = if (canBrowse) ({ onBrowse(s) }) else null)
             }
             if (remote.isEmpty() && !Search.isUrlLike(q)) item {
-                SuggestionRow(Sym.Search, q, "Search with ${Search.engine.name}", onClick = { go(q) })
+                SuggestionRow(Sym.Search, q, "Search with %s".t(Search.engine.name), onClick = { go(q) })
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -256,10 +257,10 @@ private fun SuggestionRow(icon: String, title: String, subtitle: String?, onClic
             Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 MIcon(Sym.Bolt, null, Modifier.size(16.dp), tint = cs.onPrimaryContainer)
                 Spacer(Modifier.width(4.dp))
-                Text("Browse", style = MaterialTheme.typography.labelLarge, color = cs.onPrimaryContainer)
+                Text("Browse".t, style = MaterialTheme.typography.labelLarge, color = cs.onPrimaryContainer)
             }
         }
-        if (onFill != null) IconButton(onClick = onFill) { MIcon(Sym.NorthWest, "Fill", tint = cs.onSurfaceVariant) }
+        if (onFill != null) IconButton(onClick = onFill) { MIcon(Sym.NorthWest, "Fill".t, tint = cs.onSurfaceVariant) }
         else MIcon(Sym.ArrowForward, null, Modifier.padding(end = 10.dp).size(20.dp), tint = cs.onSurfaceVariant)
     }
 }

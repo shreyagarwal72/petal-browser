@@ -2,6 +2,7 @@
 
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -87,7 +88,7 @@ fun PromptHost() {
             title = req.p.title?.takeIf { it.isNotBlank() }?.let { { Text(it) } },
             text = { Text(req.p.message ?: "") },
             confirmButton = { TextButton({ req.r.complete(req.p.confirm(PromptDelegate.ButtonPrompt.Type.POSITIVE)); done() }) { Text("OK") } },
-            dismissButton = { TextButton({ req.r.complete(req.p.confirm(PromptDelegate.ButtonPrompt.Type.NEGATIVE)); done() }) { Text("Cancel") } },
+            dismissButton = { TextButton({ req.r.complete(req.p.confirm(PromptDelegate.ButtonPrompt.Type.NEGATIVE)); done() }) { Text("Cancel".t) } },
         )
 
         is Req.Text -> {
@@ -97,7 +98,7 @@ fun PromptHost() {
                 title = req.p.title?.takeIf { it.isNotBlank() }?.let { { Text(it) } },
                 text = { Column { Text(req.p.message ?: ""); Spacer(Modifier.size(12.dp)); OutlinedTextField(v, { v = it }, singleLine = true) } },
                 confirmButton = { TextButton({ req.r.complete(req.p.confirm(v)); done() }) { Text("OK") } },
-                dismissButton = { TextButton({ req.r.complete(req.p.dismiss()); done() }) { Text("Cancel") } },
+                dismissButton = { TextButton({ req.r.complete(req.p.dismiss()); done() }) { Text("Cancel".t) } },
             )
         }
 
@@ -108,19 +109,19 @@ fun PromptHost() {
             AlertDialog(
                 onDismissRequest = { req.r.complete(req.p.dismiss()); done() },
                 icon = { MIcon(Sym.Password, null) },
-                title = { Text(req.p.title?.takeIf { it.isNotBlank() } ?: "Sign in") },
+                title = { Text(req.p.title?.takeIf { it.isNotBlank() } ?: "Sign in".t) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(req.p.message ?: "")
-                        if (!onlyPass) OutlinedTextField(user, { user = it }, label = { Text("Username") }, singleLine = true)
+                        if (!onlyPass) OutlinedTextField(user, { user = it }, label = { Text("Username".t) }, singleLine = true)
                         OutlinedTextField(
-                            pass, { pass = it }, label = { Text("Password") }, singleLine = true,
+                            pass, { pass = it }, label = { Text("Password".t) }, singleLine = true,
                             visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         )
                     }
                 },
-                confirmButton = { TextButton({ req.r.complete(if (onlyPass) req.p.confirm(pass) else req.p.confirm(user, pass)); done() }) { Text("Sign in") } },
-                dismissButton = { TextButton({ req.r.complete(req.p.dismiss()); done() }) { Text("Cancel") } },
+                confirmButton = { TextButton({ req.r.complete(if (onlyPass) req.p.confirm(pass) else req.p.confirm(user, pass)); done() }) { Text("Sign in".t) } },
+                dismissButton = { TextButton({ req.r.complete(req.p.dismiss()); done() }) { Text("Cancel".t) } },
             )
         }
 
@@ -131,38 +132,38 @@ fun PromptHost() {
         is Req.Popup -> AlertDialog(
             onDismissRequest = { req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() },
             icon = { MIcon(Sym.OpenInBrowser, null) },
-            title = { Text("Open pop-up?") },
-            text = { Text("This site wants to open a pop-up window:\n${req.p.targetUri ?: ""}") },
-            confirmButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.ALLOW)); done() }) { Text("Allow") } },
-            dismissButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() }) { Text("Block") } },
+            title = { Text("Open pop-up?".t) },
+            text = { Text("This site wants to open a pop-up window:".t + "\n" + (req.p.targetUri ?: "")) },
+            confirmButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.ALLOW)); done() }) { Text("Allow".t) } },
+            dismissButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() }) { Text("Block".t) } },
         )
 
         is Req.BeforeUnload -> AlertDialog(
             onDismissRequest = { req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() },
-            title = { Text("Leave page?") },
-            text = { Text("Changes you made may not be saved.") },
-            confirmButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.ALLOW)); done() }) { Text("Leave") } },
-            dismissButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() }) { Text("Stay") } },
+            title = { Text("Leave page?".t) },
+            text = { Text("Changes you made may not be saved.".t) },
+            confirmButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.ALLOW)); done() }) { Text("Leave".t) } },
+            dismissButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() }) { Text("Stay".t) } },
         )
 
         is Req.Repost -> AlertDialog(
             onDismissRequest = { req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() },
-            title = { Text("Resend data?") },
-            text = { Text("This page needs to resend information you entered earlier (like a payment or form).") },
-            confirmButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.ALLOW)); done() }) { Text("Resend") } },
-            dismissButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() }) { Text("Cancel") } },
+            title = { Text("Resend data?".t) },
+            text = { Text("This page needs to resend information you entered earlier (like a payment or form).".t) },
+            confirmButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.ALLOW)); done() }) { Text("Resend".t) } },
+            dismissButton = { TextButton({ req.r.complete(req.p.confirm(AllowOrDeny.DENY)); done() }) { Text("Cancel".t) } },
         )
 
         is Req.Permission -> {
             val (icon, what) = when (req.perm.permission) {
-                PermissionDelegate.PERMISSION_GEOLOCATION -> Sym.LocationOn to "know your location"
-                PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> Sym.Notifications to "send you notifications"
-                PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS -> Sym.Extension to "play protected (DRM) content"
-                PermissionDelegate.PERMISSION_XR -> Sym.Extension to "use virtual reality devices"
-                PermissionDelegate.PERMISSION_STORAGE_ACCESS -> Sym.Language to "use cookies on ${req.perm.thirdPartyOrigin ?: "another site"}"
-                PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS -> Sym.Extension to "access devices on this phone"
-                PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS -> Sym.Language to "access devices on your local network"
-                else -> Sym.Extension to "use an extra feature"
+                PermissionDelegate.PERMISSION_GEOLOCATION -> Sym.LocationOn to "know your location".t
+                PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> Sym.Notifications to "send you notifications".t
+                PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS -> Sym.Extension to "play protected (DRM) content".t
+                PermissionDelegate.PERMISSION_XR -> Sym.Extension to "use virtual reality devices".t
+                PermissionDelegate.PERMISSION_STORAGE_ACCESS -> Sym.Language to "use cookies on %s".t(req.perm.thirdPartyOrigin ?: "another site".t)
+                PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS -> Sym.Extension to "access devices on this phone".t
+                PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS -> Sym.Language to "access devices on your local network".t
+                else -> Sym.Extension to "use an extra feature".t
             }
             if (req.perm.permission == PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION) (Browser.host as? dev.vis.ark.MainActivity)?.askNotificationsOnce()
             PermissionDialog(icon, req.host, what,
@@ -173,8 +174,8 @@ fun PromptHost() {
         is Req.Media -> {
             val cam = req.video?.firstOrNull { it.source == PermissionDelegate.MediaSource.SOURCE_CAMERA } ?: req.video?.firstOrNull()
             val mic = req.audio?.firstOrNull { it.source == PermissionDelegate.MediaSource.SOURCE_MICROPHONE } ?: req.audio?.firstOrNull()
-            val what = listOfNotNull(cam?.let { "camera" }, mic?.let { "microphone" }).joinToString(" and ").ifBlank { "media devices" }
-            PermissionDialog(if (cam != null) Sym.CameraAlt else Sym.Mic, req.host, "use your $what",
+            val what = listOfNotNull(cam?.let { "camera".t }, mic?.let { "microphone".t }).joinToString(" and ".t).ifBlank { "media devices".t }
+            PermissionDialog(if (cam != null) Sym.CameraAlt else Sym.Mic, req.host, "use your %s".t(what),
                 onAllow = { req.cb.grant(cam, mic); done() },
                 onDeny = { req.cb.reject(); done() })
         }
@@ -184,7 +185,7 @@ fun PromptHost() {
             title = { Text(req.title) },
             text = { Text(req.message) },
             confirmButton = { TextButton({ req.action(); done() }) { Text(req.confirm) } },
-            dismissButton = { TextButton(done) { Text("Cancel") } },
+            dismissButton = { TextButton(done) { Text("Cancel".t) } },
         )
 
         is Req.AddonInstall -> {
@@ -193,25 +194,25 @@ fun PromptHost() {
             AlertDialog(
                 onDismissRequest = { req.r.complete(org.mozilla.geckoview.WebExtension.PermissionPromptResponse(false, false, false)); done() },
                 icon = { MIcon(Sym.Extension, null) },
-                title = { Text("Add ${req.ext.metaData.name ?: "this add-on"}?") },
+                title = { Text("Add %s?".t(req.ext.metaData.name ?: "this add-on".t)) },
                 text = {
                     Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                        if (plain.isEmpty()) Text("It doesn't ask for any special permissions.")
+                        if (plain.isEmpty()) Text("It doesn't ask for any special permissions.".t)
                         else {
-                            Text("It will be able to:", style = MaterialTheme.typography.titleSmall)
+                            Text("It will be able to:".t, style = MaterialTheme.typography.titleSmall)
                             plain.forEach { Text("• $it", modifier = Modifier.padding(top = 6.dp)) }
                         }
                         Row(
                             Modifier.fillMaxWidth().padding(top = 12.dp).clip(CircleShape)
                                 .toggleable(privateOk, role = androidx.compose.ui.semantics.Role.Checkbox) { privateOk = it }.heightIn(min = 48.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                        ) { Checkbox(privateOk, null); Spacer(Modifier.width(8.dp)); Text("Also run in private tabs") }
+                        ) { Checkbox(privateOk, null); Spacer(Modifier.width(8.dp)); Text("Also run in private tabs".t) }
                     }
                 },
                 confirmButton = {
-                    TextButton({ req.r.complete(org.mozilla.geckoview.WebExtension.PermissionPromptResponse(true, privateOk, false)); done(); Engine.refreshExtensions() }) { Text("Add") }
+                    TextButton({ req.r.complete(org.mozilla.geckoview.WebExtension.PermissionPromptResponse(true, privateOk, false)); done(); Engine.refreshExtensions() }) { Text("Add".t) }
                 },
-                dismissButton = { TextButton({ req.r.complete(org.mozilla.geckoview.WebExtension.PermissionPromptResponse(false, false, false)); done() }) { Text("Cancel") } },
+                dismissButton = { TextButton({ req.r.complete(org.mozilla.geckoview.WebExtension.PermissionPromptResponse(false, false, false)); done() }) { Text("Cancel".t) } },
             )
         }
 
@@ -221,19 +222,19 @@ fun PromptHost() {
             AlertDialog(
                 onDismissRequest = done,
                 icon = { MIcon("*" + Sym.Fire, null, tint = MaterialTheme.colorScheme.primary) },
-                title = { Text("Fireproof $names?") },
+                title = { Text("Fireproof %s?".t(names)) },
                 text = {
                     Text(
-                        "Fireproofed sites keep their cookies, so you stay signed in. If you don't, Ark erases " +
-                            (if (one) "this sign-in" else "these sign-ins") + " along with everything else when it closes, and you'll have to sign in again.",
+                        "Fireproofed sites keep their cookies, so you stay signed in. If you don't, Ark erases ".t +
+                            (if (one) "this sign-in".t else "these sign-ins".t) + " along with everything else when it closes, and you'll have to sign in again.".t,
                     )
                 },
                 confirmButton = {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                        androidx.compose.material3.Button({ req.sites.forEach { Prefs.setFireproof(it, true) }; done() }, Modifier.fillMaxWidth()) { Text("Fireproof") }
-                        TextButton(done, Modifier.fillMaxWidth()) { Text("Not now") }
+                        androidx.compose.material3.Button({ req.sites.forEach { Prefs.setFireproof(it, true) }; done() }, Modifier.fillMaxWidth()) { Text("Fireproof".t) }
+                        TextButton(done, Modifier.fillMaxWidth()) { Text("Not now".t) }
                         TextButton({ req.sites.forEach { Prefs.neverFireproof(it) }; done() }, Modifier.fillMaxWidth()) {
-                            Text(if (one) "Don't ask again for this site" else "Don't ask again for these sites")
+                            Text(if (one) "Don't ask again for this site".t else "Don't ask again for these sites".t)
                         }
                     }
                 },
@@ -251,10 +252,10 @@ private fun PermissionDialog(icon: String, host: String, what: String, onAllow: 
     AlertDialog(
         onDismissRequest = onDeny,
         icon = { MIcon(icon, null) },
-        title = { Text("Allow $host to $what?") },
-        text = { Text("You can change this anytime in Site Settings.") },
-        confirmButton = { TextButton(onAllow) { Text("Allow") } },
-        dismissButton = { TextButton(onDeny) { Text("Block") } },
+        title = { Text("Allow %s to %s?".t(host, what)) },
+        text = { Text("You can change this anytime in Site Settings.".t) },
+        confirmButton = { TextButton(onAllow) { Text("Allow".t) } },
+        dismissButton = { TextButton(onDeny) { Text("Block".t) } },
         properties = DialogProperties(dismissOnClickOutside = false),
     )
 }
@@ -303,7 +304,7 @@ private fun ChoiceDialog(req: Req.Choice, done: () -> Unit) {
         confirmButton = {
             if (multiple) TextButton({ req.r.complete(p.confirm(selected.toTypedArray())); done() }) { Text("OK") }
         },
-        dismissButton = { TextButton({ req.r.complete(p.dismiss()); done() }) { Text("Cancel") } },
+        dismissButton = { TextButton({ req.r.complete(p.dismiss()); done() }) { Text("Cancel".t) } },
     )
 }
 
@@ -317,7 +318,7 @@ private fun ColorDialog(req: Req.ColorPick, done: () -> Unit) {
     var hex by remember(req) { mutableStateOf(req.p.defaultValue ?: "#000000") }
     AlertDialog(
         onDismissRequest = { req.r.complete(req.p.dismiss()); done() },
-        title = { Text("Pick a color") },
+        title = { Text("Pick a color".t) },
         text = {
             Column {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -331,11 +332,11 @@ private fun ColorDialog(req: Req.ColorPick, done: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.size(14.dp))
-                OutlinedTextField(hex, { hex = it }, label = { Text("Hex") }, singleLine = true)
+                OutlinedTextField(hex, { hex = it }, label = { Text("Hex".t) }, singleLine = true)
             }
         },
         confirmButton = { TextButton({ req.r.complete(req.p.confirm(hex)); done() }) { Text("OK") } },
-        dismissButton = { TextButton({ req.r.complete(req.p.dismiss()); done() }) { Text("Cancel") } },
+        dismissButton = { TextButton({ req.r.complete(req.p.dismiss()); done() }) { Text("Cancel".t) } },
     )
 }
 
@@ -383,12 +384,12 @@ private fun DateTimeDialog(req: Req.DateTime, done: () -> Unit) {
                     val ms = dateState.selectedDateMillis
                     if (ms != null) date = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
                     if (needsTime) stage = 1 else finish(date, initialTime)
-                }) { Text(if (needsTime) "Next" else "OK") }
+                }) { Text(if (needsTime) "Next".t else "OK") }
             },
             dismissButton = {
                 Row {
-                    TextButton({ req.r.complete(p.confirm("")); done() }) { Text("Clear") }
-                    TextButton(cancel) { Text("Cancel") }
+                    TextButton({ req.r.complete(p.confirm("")); done() }) { Text("Clear".t) }
+                    TextButton(cancel) { Text("Cancel".t) }
                 }
             },
         ) { DatePicker(dateState) }
@@ -397,7 +398,7 @@ private fun DateTimeDialog(req: Req.DateTime, done: () -> Unit) {
             onDismissRequest = cancel,
             text = { TimePicker(timeState) },
             confirmButton = { TextButton({ finish(date, LocalTime.of(timeState.hour, timeState.minute)) }) { Text("OK") } },
-            dismissButton = { TextButton(cancel) { Text("Cancel") } },
+            dismissButton = { TextButton(cancel) { Text("Cancel".t) } },
         )
     }
 }

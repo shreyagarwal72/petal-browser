@@ -2,6 +2,7 @@
 
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import android.graphics.Bitmap
 import android.view.View
 import androidx.activity.compose.BackHandler
@@ -189,7 +190,7 @@ fun ArkRoot(activity: MainActivity) {
                 t?.let { tt ->
                     // A site with a web app manifest installs as an app of its own; any other page gets a shortcut.
                     if (dev.vis.ark.browser.WebApps.installable(tt)) kotlin.concurrent.thread {
-                        runCatching { dev.vis.ark.browser.WebApps.install(activity, tt) }.onFailure { Browser.host?.snack("Couldn't install: ${it.message}") }
+                        runCatching { dev.vis.ark.browser.WebApps.install(activity, tt) }.onFailure { Browser.host?.snack("Couldn't install: %s".t(it.message)) }
                     } else activity.addToHomeScreen(tt.url, tt.displayTitle)
                 }
             }
@@ -197,9 +198,9 @@ fun ArkRoot(activity: MainActivity) {
                 sheet = null
                 t?.session?.saveAsPdf()?.accept({ stream ->
                     if (stream != null) Downloads.saveStream(activity, stream, (t.displayTitle.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "_")) + ".pdf", "application/pdf", -1, t.url, t.private)
-                }, { e -> Browser.host?.snack("Couldn't save PDF: ${e?.message}") })
+                }, { e -> Browser.host?.snack("Couldn't save PDF: %s".t(e?.message)) })
             }
-            MenuAction.Print -> { sheet = null; runCatching { t?.session?.printPageContent() }.onFailure { Browser.host?.snack("Printing isn't available") } }
+            MenuAction.Print -> { sheet = null; runCatching { t?.session?.printPageContent() }.onFailure { Browser.host?.snack("Printing isn't available".t) } }
             MenuAction.Reader -> { sheet = null; t?.let { Browser.toggleReader(it, cs.surface.toArgb(), cs.onSurface.toArgb(), cs.primary.toArgb()) } }
             MenuAction.Hide -> { sheet = null; t?.let { Browser.pickElement(it, cs.inverseSurface.toArgb(), cs.inverseOnSurface.toArgb(), cs.primary.toArgb(), cs.onPrimary.toArgb()) } }
             MenuAction.Duplicate -> { sheet = null; t?.let { Browser.duplicate(it) } }
@@ -308,7 +309,7 @@ fun ArkRoot(activity: MainActivity) {
                         contentAlignment = Alignment.Center,
                     ) {
                         if (refreshing) androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), color = cs.onPrimaryContainer, strokeWidth = 3.dp)
-                        else MIcon(Sym.Refresh, "Refresh", Modifier.graphicsLayer { rotationZ = progress * 270f }, tint = if (progress >= 1f) cs.primary else cs.onPrimaryContainer)
+                        else MIcon(Sym.Refresh, "Refresh".t, Modifier.graphicsLayer { rotationZ = progress * 270f }, tint = if (progress >= 1f) cs.primary else cs.onPrimaryContainer)
                     }
                 }
                 if (tab == null) {
@@ -433,14 +434,14 @@ private fun ListenPill(activity: MainActivity, t: dev.vis.ark.browser.Tab, modif
                 androidx.compose.material3.TextButton(onClick = { L.start(activity, t) }) {
                     MIcon(Sym.Headphones, null, tint = cs.onPrimaryContainer)
                     androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
-                    androidx.compose.material3.Text("Listen", color = cs.onPrimaryContainer)
+                    androidx.compose.material3.Text("Listen".t, color = cs.onPrimaryContainer)
                 }
             } else {
-                androidx.compose.material3.IconButton(onClick = { L.previous() }) { MIcon(Sym.SkipPrevious, "Previous sentence", tint = cs.onPrimaryContainer) }
-                androidx.compose.material3.IconButton(onClick = { L.toggle() }) { MIcon(if (L.playing) Sym.Pause else Sym.PlayArrow, if (L.playing) "Pause" else "Play", tint = cs.onPrimaryContainer) }
-                androidx.compose.material3.IconButton(onClick = { L.next() }) { MIcon(Sym.SkipNext, "Next sentence", tint = cs.onPrimaryContainer) }
+                androidx.compose.material3.IconButton(onClick = { L.previous() }) { MIcon(Sym.SkipPrevious, "Previous sentence".t, tint = cs.onPrimaryContainer) }
+                androidx.compose.material3.IconButton(onClick = { L.toggle() }) { MIcon(if (L.playing) Sym.Pause else Sym.PlayArrow, if (L.playing) "Pause".t else "Play".t, tint = cs.onPrimaryContainer) }
+                androidx.compose.material3.IconButton(onClick = { L.next() }) { MIcon(Sym.SkipNext, "Next sentence".t, tint = cs.onPrimaryContainer) }
                 androidx.compose.material3.Text("${L.index + 1}/${L.count}", style = MaterialTheme.typography.labelMedium, color = cs.onPrimaryContainer)
-                androidx.compose.material3.IconButton(onClick = { L.stop() }) { MIcon(Sym.Close, "Stop", tint = cs.onPrimaryContainer) }
+                androidx.compose.material3.IconButton(onClick = { L.stop() }) { MIcon(Sym.Close, "Stop".t, tint = cs.onPrimaryContainer) }
             }
         }
     }

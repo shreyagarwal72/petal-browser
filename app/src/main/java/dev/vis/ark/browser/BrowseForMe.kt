@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.Dispatchers
@@ -27,18 +28,18 @@ class BrowseForMe(val query: String) {
     }
 
     val sources = mutableStateListOf<Source>()
-    val step = mutableStateOf("Searching the web…")
+    val step = mutableStateOf("Searching the web…".t)
     val answer = mutableStateOf<String?>(null)
     val model = mutableStateOf("")
     val error = mutableStateOf<String?>(null)
 
     suspend fun run() {
-        sources.clear(); answer.value = null; error.value = null; step.value = "Searching the web…"
+        sources.clear(); answer.value = null; error.value = null; step.value = "Searching the web…".t
         try {
             val results = search(query).take(MAX_PAGES)
-            if (results.isEmpty()) error("Nothing came up for that search")
+            if (results.isEmpty()) error("Nothing came up for that search".t)
             results.forEachIndexed { i, (u, t) -> sources += Source(i + 1, u, t) }
-            step.value = "Reading ${sources.size} pages…"
+            step.value = "Reading %s pages…".t(sources.size)
             coroutineScope {
                 sources.map { s ->
                     async(Dispatchers.IO) {
@@ -49,9 +50,9 @@ class BrowseForMe(val query: String) {
                 }.awaitAll()
             }
             val read = sources.filter { it.status.value == Status.Read }
-            if (read.isEmpty()) error("None of the pages could be read")
+            if (read.isEmpty()) error("None of the pages could be read".t)
             kotlin.coroutines.coroutineContext.ensureActive()
-            step.value = "Writing the answer…"
+            step.value = "Writing the answer…".t
             // Split what the AI service accepts between the pages, after the instructions and each page's
             // "[n] title (url)" line.
             val overhead = SYSTEM.length + query.length + 20 + read.sumOf { it.title.length + it.url.length + 12 }
@@ -62,11 +63,11 @@ class BrowseForMe(val query: String) {
             }
             val r = Ai.chat(SYSTEM, prompt, maxTokens = 2000)
             model.value = Ai.label(r.model)
-            answer.value = r.text.trim().ifBlank { error("The AI didn't return an answer") }
+            answer.value = r.text.trim().ifBlank { error("The AI didn't return an answer".t) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Throwable) {
-            error.value = e.message ?: "Something went wrong"
+            error.value = e.message ?: "Something went wrong".t
         }
     }
 

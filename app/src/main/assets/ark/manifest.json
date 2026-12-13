@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Ark helper",
-  "version": "1.9",
+  "version": "1.10",
   "description": "Built-in helper for the Ark browser (page zoom, theme color, page text, reading mode, hidden elements, sign-in detection for fire mode).",
   "browser_specific_settings": {
     "gecko": {

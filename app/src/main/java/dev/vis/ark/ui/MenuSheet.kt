@@ -2,6 +2,7 @@
 
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import kotlin.math.roundToInt
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.positionInParent
@@ -77,10 +78,10 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
         Surface(shape = CircleShape, color = cs.surfaceContainerHighest, modifier = Modifier.fillMaxWidth().height(76.dp)) {
             Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { tab?.session?.goBack(); onDismiss() }, enabled = tab?.canBack == true) {
-                    MIcon(Sym.ArrowBack, "Back", Modifier.size(28.dp))
+                    MIcon(Sym.ArrowBack, "Back".t, Modifier.size(28.dp))
                 }
                 IconButton(onClick = { tab?.session?.goForward(); onDismiss() }, enabled = tab?.canForward == true) {
-                    MIcon(Sym.ArrowForward, "Forward", Modifier.size(28.dp))
+                    MIcon(Sym.ArrowForward, "Forward".t, Modifier.size(28.dp))
                 }
                 Row(
                     Modifier.weight(1f).height(56.dp).clickable { onAction(MenuAction.EditUrl) },
@@ -90,7 +91,7 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
                     Spacer(Modifier.width(4.dp))
                     // Shrinks (down to 14sp) before it has to cut the domain short.
                     androidx.compose.foundation.text.BasicText(
-                        if (tab == null) "Search" else tab.host.removePrefix("www.").ifBlank { tab.url },
+                        if (tab == null) "Search".t else tab.host.removePrefix("www.").ifBlank { tab.url },
                         style = MaterialTheme.typography.titleLarge.copy(color = cs.onSurface, textAlign = TextAlign.Center),
                         maxLines = 1, overflow = if (tab == null) TextOverflow.Ellipsis else TextOverflow.StartEllipsis,
                         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize),
@@ -102,22 +103,22 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
                     onClick = {
                         tab?.let { t ->
                             scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("URL", t.url))) }
-                            Browser.host?.snack("Link copied")
+                            Browser.host?.snack("Link copied".t)
                         }
                     },
                     onHold = {
                         tab?.let { t ->
                             scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("URL", dev.vis.ark.browser.Search.cleanLink(t.url)))) }
-                            Browser.host?.snack("Clean link copied")
+                            Browser.host?.snack("Clean link copied".t)
                         }
                     },
-                ) { MIcon(Sym.Link, "Copy link (hold for a clean link)", Modifier.size(28.dp)) }
+                ) { MIcon(Sym.Link, "Copy link (hold for a clean link)".t, Modifier.size(28.dp)) }
                 // Tap reloads (or stops); hold reloads from the site, ignoring everything cached.
                 HoldButton(
                     enabled = tab != null,
                     onClick = { tab?.let { t -> if (t.loading) t.session?.stop() else Browser.ensureSession(t).reload() }; onDismiss() },
-                    onHold = { tab?.let { Browser.hardReload(it); Browser.host?.snack("Reloading without the cache") }; onDismiss() },
-                ) { MIcon(if (tab?.loading == true) Sym.Close else Sym.Refresh, "Reload (hold to reload without the cache)", Modifier.size(28.dp)) }
+                    onHold = { tab?.let { Browser.hardReload(it); Browser.host?.snack("Reloading without the cache".t) }; onDismiss() },
+                ) { MIcon(if (tab?.loading == true) Sym.Close else Sym.Refresh, "Reload (hold to reload without the cache)".t, Modifier.size(28.dp)) }
             }
         }
 
@@ -127,15 +128,15 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
         val pinned = tab != null && Prefs.isPinned(tab.url)
         ConnectedRow(
             listOf(
-                Triple(Sym.FormatListBulleted, "Summarize") { onAction(MenuAction.Summarize) },
-                Triple(if (pinned) "*" + Sym.PushPin else Sym.PushPin, if (pinned) "Unpin" else "Pin") {
+                Triple(Sym.FormatListBulleted, "Summarize".t) { onAction(MenuAction.Summarize) },
+                Triple(if (pinned) "*" + Sym.PushPin else Sym.PushPin, if (pinned) "Unpin".t else "Pin".t) {
                     tab?.let { t ->
                         val now = Prefs.togglePin(t.url, t.displayTitle)
-                        Browser.host?.snack(if (now) "Pinned ${t.host}" else "Unpinned ${t.host}")
+                        Browser.host?.snack(if (now) "Pinned %s".t(t.host) else "Unpinned %s".t(t.host))
                     }
                 },
-                Triple(Sym.FindInPage, "Find") { onAction(MenuAction.Find) },
-                Triple(Sym.Share, "Share") { tab?.let { Browser.host?.share(it.title, it.url) } },
+                Triple(Sym.FindInPage, "Find".t) { onAction(MenuAction.Find) },
+                Triple(Sym.Share, "Share".t) { tab?.let { Browser.host?.share(it.title, it.url) } },
             ),
             selected = { it == 1 && pinned }, height = 84.dp, iconSize = 26.dp,
         )
@@ -145,25 +146,25 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
         // ---- List rows
         val tr = tab?.translation
         val translateSub = when {
-            tab?.translating == true -> "Translating…"
-            tr?.requestedTranslationPair != null -> "Translated to ${tr.requestedTranslationPair!!.toLanguage}"
-            tr?.detectedLanguages?.docLangTag != null -> "Page language: ${tr.detectedLanguages!!.docLangTag}"
-            tab?.offerTranslate == true -> "Available for this page"
+            tab?.translating == true -> "Translating…".t
+            tr?.requestedTranslationPair != null -> "Translated to %s".t(tr.requestedTranslationPair!!.toLanguage)
+            tr?.detectedLanguages?.docLangTag != null -> "Page language: %s".t(tr.detectedLanguages!!.docLangTag)
+            tab?.offerTranslate == true -> "Available for this page".t
             else -> null
         }
-        MenuRow(Sym.Translate, "Translate", translateSub, onClick = { onAction(MenuAction.Translate) })
-        MenuRow(Sym.ZoomOutMap, "Zoom", "${((tab?.zoom ?: 1f) * 100).toInt()}%", onClick = null) {
-            IconButton(onClick = { tab?.let { Browser.setZoom(it, it.zoom + 0.1f) } }, enabled = tab != null) { MIcon(Sym.Add, "Zoom in", Modifier.size(26.dp)) }
+        MenuRow(Sym.Translate, "Translate".t, translateSub, onClick = { onAction(MenuAction.Translate) })
+        MenuRow(Sym.ZoomOutMap, "Zoom".t, "${((tab?.zoom ?: 1f) * 100).toInt()}%", onClick = null) {
+            IconButton(onClick = { tab?.let { Browser.setZoom(it, it.zoom + 0.1f) } }, enabled = tab != null) { MIcon(Sym.Add, "Zoom in".t, Modifier.size(26.dp)) }
             Spacer(Modifier.width(4.dp))
-            IconButton(onClick = { tab?.let { Browser.setZoom(it, it.zoom - 0.1f) } }, enabled = tab != null) { MIcon(Sym.Remove, "Zoom out", Modifier.size(26.dp)) }
+            IconButton(onClick = { tab?.let { Browser.setZoom(it, it.zoom - 0.1f) } }, enabled = tab != null) { MIcon(Sym.Remove, "Zoom out".t, Modifier.size(26.dp)) }
         }
-        MenuRow(Sym.DesktopWindows, "Desktop Site", null, onClick = { tab?.let { Browser.setDesktop(it, !it.desktop) } }, checked = tab?.desktop == true, enabled = tab != null) {
+        MenuRow(Sym.DesktopWindows, "Desktop Site".t, null, onClick = { tab?.let { Browser.setDesktop(it, !it.desktop) } }, checked = tab?.desktop == true, enabled = tab != null) {
             Checkbox(checked = tab?.desktop == true, onCheckedChange = null, enabled = tab != null)
         }
-        MenuRow(Sym.Settings, "Site Settings", tab?.let { t ->
+        MenuRow(Sym.Settings, "Site Settings".t, tab?.let { t ->
             buildString {
-                append(if (t.isSecure) "Secure" else "Not secure")
-                if (t.blockedCount > 0) append(" · ${t.blockedCount} trackers blocked")
+                append(if (t.isSecure) "Secure".t else "Not secure".t)
+                if (t.blockedCount > 0) append(" · %s trackers blocked".t(t.blockedCount))
             }
         }, onClick = { onAction(MenuAction.SiteSettings) })
 
@@ -178,7 +179,7 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
                 .clickable { scope.launch { scroll.animateScrollTo(if (opened > 0.5f) 0 else scroll.maxValue) } },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
         ) {
-            Text(if (opened > 0.5f) "Less" else "More", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+            Text(if (opened > 0.5f) "Less".t else "More".t, style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
             Spacer(Modifier.width(4.dp))
             MIcon(Sym.KeyboardArrowDown, null, Modifier.size(20.dp).rotate(180f * opened), tint = cs.onSurfaceVariant)
         }
@@ -188,29 +189,29 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
         // ---- Extra tools: one 2x4 connected grid (outer corners round, the rows meet tight)
         ConnectedRow(
             listOf(
-                Triple(Sym.History, "History") { onAction(MenuAction.History) },
-                Triple(Sym.Download, "Downloads") { onAction(MenuAction.Downloads) },
-                Triple(Sym.Extension, "Add-ons") { onAction(MenuAction.Extensions) },
-                Triple(Sym.Settings, "Settings") { onAction(MenuAction.Settings) },
+                Triple(Sym.History, "History".t) { onAction(MenuAction.History) },
+                Triple(Sym.Download, "Downloads".t) { onAction(MenuAction.Downloads) },
+                Triple(Sym.Extension, "Add-ons".t) { onAction(MenuAction.Extensions) },
+                Triple(Sym.Settings, "Settings".t) { onAction(MenuAction.Settings) },
             ), height = 70.dp, iconSize = 24.dp, container = cs.surfaceContainerHigh, bottomRow = false,
         )
         Spacer(Modifier.height(2.dp))
         ConnectedRow(
             listOf(
-                Triple(Sym.VisibilityOff, "Private") { onAction(MenuAction.PrivateTab) },
-                if (tab != null && dev.vis.ark.browser.WebApps.installable(tab)) Triple(Sym.InstallMobile, "Install") { onAction(MenuAction.HomeScreen) }
-                else Triple(Sym.AddToHomeScreen, "Home") { onAction(MenuAction.HomeScreen) },
+                Triple(Sym.VisibilityOff, "Private".t) { onAction(MenuAction.PrivateTab) },
+                if (tab != null && dev.vis.ark.browser.WebApps.installable(tab)) Triple(Sym.InstallMobile, "Install".t) { onAction(MenuAction.HomeScreen) }
+                else Triple(Sym.AddToHomeScreen, "Home".t) { onAction(MenuAction.HomeScreen) },
                 Triple(Sym.PictureAsPdf, "PDF") { onAction(MenuAction.Pdf) },
-                Triple(Sym.Print, "Print") { onAction(MenuAction.Print) },
+                Triple(Sym.Print, "Print".t) { onAction(MenuAction.Print) },
             ), height = 70.dp, iconSize = 24.dp, container = cs.surfaceContainerHigh, topRow = false, bottomRow = false,
         )
         Spacer(Modifier.height(2.dp))
         ConnectedRow(
             listOf(
-                Triple(if (tab?.reader == true) "*" + Sym.Description else Sym.Description, "Reader") { onAction(MenuAction.Reader) },
-                Triple(Sym.Block, "Hide") { onAction(MenuAction.Hide) },
-                Triple(Sym.ContentCopy, "Duplicate") { onAction(MenuAction.Duplicate) },
-                Triple(Sym.History, "Reopen") { onAction(MenuAction.Reopen) },
+                Triple(if (tab?.reader == true) "*" + Sym.Description else Sym.Description, "Reader".t) { onAction(MenuAction.Reader) },
+                Triple(Sym.Block, "Hide".t) { onAction(MenuAction.Hide) },
+                Triple(Sym.ContentCopy, "Duplicate".t) { onAction(MenuAction.Duplicate) },
+                Triple(Sym.History, "Reopen".t) { onAction(MenuAction.Reopen) },
             ),
             selected = { it == 0 && tab?.reader == true }, height = 70.dp, iconSize = 24.dp, container = cs.surfaceContainerHigh, topRow = false,
         )

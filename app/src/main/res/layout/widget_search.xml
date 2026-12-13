@@ -7,8 +7,8 @@
     android:paddingStart="18dp" android:paddingEnd="8dp" android:minHeight="56dp">
     <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/widget_search_icon" android:importantForAccessibility="no" />
     <TextView android:id="@+id/widget_search_text" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-        android:layout_marginStart="14dp" android:text="Search or type an address" android:textColor="@color/widget_fg" android:textSize="16sp"
+        android:layout_marginStart="14dp" android:text="@string/widget_search_hint" android:textColor="@color/widget_fg" android:textSize="16sp"
         android:maxLines="1" android:ellipsize="end" />
     <ImageView android:id="@+id/widget_private" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp"
-        android:src="@drawable/widget_private_icon" android:contentDescription="New private tab" />
+        android:src="@drawable/widget_private_icon" android:contentDescription="@string/widget_private" />
 </LinearLayout>

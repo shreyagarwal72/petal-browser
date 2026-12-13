@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -81,7 +82,7 @@ object Media {
         ctx = c.applicationContext
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Playing media", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Playing media".t, NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         }
     }
 
@@ -212,9 +213,9 @@ object Media {
     fun notification(): Notification {
         val s = androidSession()
         val acts = mutableListOf<Notification.Action>()
-        if (has(GeckoMedia.Feature.PREVIOUS_TRACK)) acts += action(android.R.drawable.ic_media_previous, "Previous", "prev")
-        acts += if (playing) action(android.R.drawable.ic_media_pause, "Pause", "pause") else action(android.R.drawable.ic_media_play, "Play", "play")
-        if (has(GeckoMedia.Feature.NEXT_TRACK)) acts += action(android.R.drawable.ic_media_next, "Next", "next")
+        if (has(GeckoMedia.Feature.PREVIOUS_TRACK)) acts += action(android.R.drawable.ic_media_previous, "Previous".t, "prev")
+        acts += if (playing) action(android.R.drawable.ic_media_pause, "Pause".t, "pause") else action(android.R.drawable.ic_media_play, "Play".t, "play")
+        if (has(GeckoMedia.Feature.NEXT_TRACK)) acts += action(android.R.drawable.ic_media_next, "Next".t, "next")
         val compact = IntArray(acts.size) { it }.take(3).toIntArray()
         val b = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(dev.vis.ark.R.drawable.ic_stat_ark)

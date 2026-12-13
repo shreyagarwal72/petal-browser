@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -100,7 +101,7 @@ class Tab(
     private var pending: ((JSONObject) -> Unit)? = null
 
     val host: String get() = runCatching { Uri.parse(url).host }.getOrNull()?.removePrefix("www.") ?: ""
-    val displayTitle: String get() = title.ifBlank { host.ifBlank { url.takeIf { it.isNotBlank() && it != "about:blank" } ?: "New tab" } }
+    val displayTitle: String get() = title.ifBlank { host.ifBlank { url.takeIf { it.isNotBlank() && it != "about:blank" } ?: "New tab".t } }
     val favicon: String? get() = iconUrl ?: host.takeIf { it.isNotBlank() }?.let { Net.faviconFor(it) }
     val isSecure get() = security?.isSecure == true
 
@@ -126,7 +127,7 @@ class Tab(
             "reader" -> {
                 reader = o.optBoolean("on")
                 if (!reader) Listen.tabChanged(this)
-                if (o.optBoolean("failed")) Browser.host?.snack("There's no article on this page to read")
+                if (o.optBoolean("failed")) Browser.host?.snack("There's no article on this page to read".t)
             }
             "readerSize" -> Prefs.readerSize = o.optInt("size", 100).coerceIn(70, 180)
             "picker" -> picking = o.optBoolean("on")

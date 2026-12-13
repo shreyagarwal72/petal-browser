@@ -1,5 +1,6 @@
 package dev.vis.ark.net
 
+import dev.vis.ark.t
 import android.graphics.BitmapFactory
 import android.text.Html
 import android.util.LruCache
@@ -113,12 +114,12 @@ object Net {
     }
 
     fun weatherText(code: Int): String = when (code) {
-        0 -> "Clear sky"; 1 -> "Mostly clear"; 2 -> "Partly cloudy"; 3 -> "Overcast"
-        45, 48 -> "Fog"; 51, 53, 55 -> "Drizzle"; 56, 57 -> "Freezing drizzle"
-        61 -> "Light rain"; 63 -> "Rain"; 65 -> "Heavy rain"; 66, 67 -> "Freezing rain"
-        71 -> "Light snow"; 73 -> "Snow"; 75 -> "Heavy snow"; 77 -> "Snow grains"
-        80, 81 -> "Rain showers"; 82 -> "Violent showers"; 85, 86 -> "Snow showers"
-        95 -> "Thunderstorm"; 96, 99 -> "Thunderstorm with hail"; else -> "—"
+        0 -> "Clear sky".t; 1 -> "Mostly clear".t; 2 -> "Partly cloudy".t; 3 -> "Overcast".t
+        45, 48 -> "Fog".t; 51, 53, 55 -> "Drizzle".t; 56, 57 -> "Freezing drizzle".t
+        61 -> "Light rain".t; 63 -> "Rain".t; 65 -> "Heavy rain".t; 66, 67 -> "Freezing rain".t
+        71 -> "Light snow".t; 73 -> "Snow".t; 75 -> "Heavy snow".t; 77 -> "Snow grains".t
+        80, 81 -> "Rain showers".t; 82 -> "Violent showers".t; 85, 86 -> "Snow showers".t
+        95 -> "Thunderstorm".t; 96, 99 -> "Thunderstorm with hail".t; else -> "—"
     }
 
     // ---------- Wikipedia ----------

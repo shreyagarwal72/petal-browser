@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.mutableStateListOf
@@ -27,12 +28,12 @@ object Engine {
     val extensions = mutableStateListOf<WebExtension>()
 
     data class Doh(val name: String, val uri: String?)
-    val DOH = listOf(
-        Doh("Off (system DNS)", null),
+    val DOH get() = listOf(
+        Doh("Off (system DNS)".t, null),
         Doh("Cloudflare", "https://mozilla.cloudflare-dns.com/dns-query"),
         Doh("Quad9", "https://dns.quad9.net/dns-query"),
-        Doh("Mullvad (ad-block)", "https://base.dns.mullvad.net/dns-query"),
-        Doh("AdGuard (ad-block)", "https://dns.adguard-dns.com/dns-query"),
+        Doh("Mullvad (ad-block)".t, "https://base.dns.mullvad.net/dns-query"),
+        Doh("AdGuard (ad-block)".t, "https://dns.adguard-dns.com/dns-query"),
         Doh("NextDNS", "https://firefox.dns.nextdns.io/"),
     )
     /** Prefs.doh value meaning "use the resolver in Prefs.dohCustom". */
@@ -50,7 +51,7 @@ object Engine {
         else DOH.getOrElse(Prefs.doh) { DOH[0] }.uri
 
     fun dohName(): String =
-        if (Prefs.doh == DOH_CUSTOM) "Custom · " + (runCatching { java.net.URI(Prefs.dohCustom.trim()).host }.getOrNull() ?: Prefs.dohCustom)
+        if (Prefs.doh == DOH_CUSTOM) "Custom · ".t + (runCatching { java.net.URI(Prefs.dohCustom.trim()).host }.getOrNull() ?: Prefs.dohCustom)
         else DOH.getOrElse(Prefs.doh) { DOH[0] }.name
 
     fun init(ctx: Context) {
@@ -278,7 +279,7 @@ object Engine {
     }
 
     fun install(url: String, onDone: (Throwable?) -> Unit) {
-        runtime.webExtensionController.install(url).accept({ refreshExtensions(); onDone(null) }, { e -> onDone(e ?: Exception("Install failed")) })
+        runtime.webExtensionController.install(url).accept({ refreshExtensions(); onDone(null) }, { e -> onDone(e ?: Exception("Install failed".t)) })
     }
 
     private fun colorScheme() = when (Prefs.webTheme) {

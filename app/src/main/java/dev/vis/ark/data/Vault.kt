@@ -1,5 +1,6 @@
 package dev.vis.ark.data
 
+import dev.vis.ark.t
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -53,7 +54,7 @@ object Vault {
     data class Address(val guid: String, val fields: Map<String, String>, val created: Long = System.currentTimeMillis()) {
         operator fun get(k: String) = fields[k].orEmpty()
         val label: String get() = listOf(this["name"].ifBlank { listOf(this["givenName"], this["familyName"]).filter { it.isNotBlank() }.joinToString(" ") }, this["streetAddress"].lineSequence().firstOrNull().orEmpty(), this["addressLevel2"])
-            .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { this["email"].ifBlank { "Address" } }
+            .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { this["email"].ifBlank { "Address".t } }
     }
 
     val ADDRESS_KEYS = listOf(
@@ -268,7 +269,7 @@ object Vault {
             n.startsWith("35") -> "JCB"
             n.startsWith("62") -> "UnionPay"
             n.startsWith("36") || n.startsWith("30") || n.startsWith("38") -> "Diners Club"
-            else -> "Card"
+            else -> "Card".t
         }
     }
 

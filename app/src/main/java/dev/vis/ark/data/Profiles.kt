@@ -1,5 +1,6 @@
 package dev.vis.ark.data
 
+import dev.vis.ark.t
 import androidx.compose.runtime.mutableStateListOf
 import org.json.JSONArray
 import org.json.JSONObject
@@ -47,7 +48,7 @@ object Profiles {
     fun add(name: String, color: Int): Profile? {
         load()
         if (list.size >= MAX) return null
-        val p = Profile((list.maxOfOrNull { it.id } ?: 0) + 1, name.trim().ifBlank { "Profile" }, color)
+        val p = Profile((list.maxOfOrNull { it.id } ?: 0) + 1, name.trim().ifBlank { "Profile".t }, color)
         list += p; save()
         return p
     }

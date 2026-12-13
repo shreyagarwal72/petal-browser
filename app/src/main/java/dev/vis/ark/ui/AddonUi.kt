@@ -1,5 +1,6 @@
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -117,7 +118,7 @@ fun AddonPanelScreen(p: AddonActions.Panel) {
     BackHandler { AddonActions.closePanel() }
     Column(Modifier.fillMaxSize().background(cs.surface).pointerInput(Unit) {}.statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { AddonActions.closePanel() }) { MIcon(Sym.ArrowBack, "Back") }
+            IconButton(onClick = { AddonActions.closePanel() }) { MIcon(Sym.ArrowBack, "Back".t) }
             Spacer(Modifier.width(8.dp))
             AddonIcon(p.ext.metaData.icon, 28.dp)
             Spacer(Modifier.width(12.dp))

@@ -1,5 +1,6 @@
 package dev.vis.ark.data
 
+import dev.vis.ark.t
 import android.content.Context
 import android.util.AtomicFile
 import org.json.JSONArray
@@ -35,7 +36,7 @@ object Backup {
         return r
     }
 
-    class WrongPassword : Exception("That password doesn't open this backup")
+    class WrongPassword : Exception("That password doesn't open this backup".t)
 
     private fun key(password: CharArray, salt: ByteArray): SecretKeySpec {
         val f = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
@@ -74,7 +75,7 @@ object Backup {
      * added to each profile's tabs. Blocking; Ark restarts afterwards. Returns a short summary.
      */
     fun restore(ctx: Context, data: ByteArray, password: String): String {
-        if (data.size < MAGIC.size + 28 || !data.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)) error("This isn't an Ark backup file")
+        if (data.size < MAGIC.size + 28 || !data.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)) error("This isn't an Ark backup file".t)
         var at = MAGIC.size
         val salt = data.copyOfRange(at, at + 16); at += 16
         val iv = data.copyOfRange(at, at + 12); at += 12
@@ -128,8 +129,8 @@ object Backup {
         }
         return listOfNotNull(
             "settings",
-            if (saved > 0) "$saved saved passwords, cards and addresses" else null,
-            if (tabCount > 0) "$tabCount tabs" else null,
+            if (saved > 0) "%s saved passwords, cards and addresses".t(saved) else null,
+            if (tabCount > 0) "%s tabs".t(tabCount) else null,
             "history",
         ).joinToString(", ")
     }

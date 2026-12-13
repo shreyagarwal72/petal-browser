@@ -2,6 +2,7 @@
 
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.AnimatedVisibility
@@ -137,12 +138,12 @@ fun BottomBar(
                         }
                     }
                     .clip(CircleShape)
-                    .combinedClickable(onClickLabel = "Show tabs", onLongClickLabel = "Close this tab", onClick = onTabs, onLongClick = onTabsLong)
+                    .combinedClickable(onClickLabel = "Show tabs".t, onLongClickLabel = "Close this tab".t, onClick = onTabs, onLongClick = onTabsLong)
                     .clearAndSetSemantics {
                         role = androidx.compose.ui.semantics.Role.Button
-                        contentDescription = if (tabCount == 1) "Tabs, 1 open" else "Tabs, $tabCount open"
-                        onClick("Show tabs") { onTabs(); true }
-                        onLongClick("Close this tab") { onTabsLong(); true }
+                        contentDescription = if (tabCount == 1) "Tabs, 1 open".t else "Tabs, %s open".t(tabCount)
+                        onClick("Show tabs".t) { onTabs(); true }
+                        onLongClick("Close this tab".t) { onTabsLong(); true }
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -157,14 +158,14 @@ fun BottomBar(
                     .width(118.dp).height(58.dp)
                     .clip(CircleShape)
                     .background(if (private) cs.tertiary else cs.surfaceContainerHighest)
-                    .combinedClickable(onClickLabel = "New tab", onLongClickLabel = "New private tab", onClick = onNew, onLongClick = onNewLong),
+                    .combinedClickable(onClickLabel = "New tab".t, onLongClickLabel = "New private tab".t, onClick = onNew, onLongClick = onNewLong),
                 contentAlignment = Alignment.Center,
-            ) { MIcon(Sym.Add, "New tab", Modifier.size(34.dp), tint = if (private) cs.onTertiary else cs.onSurface) }
+            ) { MIcon(Sym.Add, "New tab".t, Modifier.size(34.dp), tint = if (private) cs.onTertiary else cs.onSurface) }
 
             Box(
                 Modifier.size(60.dp).clip(CircleShape).combinedClickable(onClick = onMenu),
                 contentAlignment = Alignment.Center,
-            ) { MIcon(Sym.KeyboardArrowUp, "Menu", Modifier.size(36.dp), tint = if (private) cs.onTertiaryContainer else cs.onSurface) }
+            ) { MIcon(Sym.KeyboardArrowUp, "Menu".t, Modifier.size(36.dp), tint = if (private) cs.onTertiaryContainer else cs.onSurface) }
         }
        }
       }

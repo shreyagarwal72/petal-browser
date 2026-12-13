@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -49,7 +50,7 @@ object AiSummary {
         val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
         val points = lines.filter { it.startsWith("-") || it.startsWith("•") || it.startsWith("*") }.map { it.trimStart('-', '•', '*', ' ') }
         val tldr = lines.firstOrNull { !(it.startsWith("-") || it.startsWith("•") || it.startsWith("*")) } ?: ""
-        if (tldr.isBlank() && points.isEmpty()) error("The AI didn't return a summary")
+        if (tldr.isBlank() && points.isEmpty()) error("The AI didn't return a summary".t)
         return Result(tldr, points, emptyList(), model)
     }
 }

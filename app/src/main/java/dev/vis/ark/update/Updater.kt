@@ -1,5 +1,6 @@
 package dev.vis.ark.update
 
+import dev.vis.ark.t
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -77,7 +78,7 @@ object Updater {
                     if (notify) notifyAvailable(rel)
                 } else state.value = UpdateState.UP_TO_DATE
             }.onFailure {
-                message.value = "Couldn't reach GitHub (${it.message ?: it.javaClass.simpleName})"
+                message.value = "Couldn't reach GitHub (%s)".t(it.message ?: it.javaClass.simpleName)
                 state.value = UpdateState.ERROR
             }
         }
@@ -140,7 +141,7 @@ object Updater {
         val rel = latest.value ?: return
         if (state.value == UpdateState.DOWNLOADING || state.value == UpdateState.INSTALLING) return
         if (!activity.packageManager.canRequestPackageInstalls()) {
-            message.value = "Allow Ark to install apps, then tap Update again."
+            message.value = "Allow Ark to install apps, then tap Update again.".t
             activity.startActivity(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -159,7 +160,7 @@ object Updater {
                 }
             }
             result.onSuccess { state.value = UpdateState.INSTALLING }
-                .onFailure { fail("Update failed: ${it.message ?: it.javaClass.simpleName}") }
+                .onFailure { fail("Update failed: %s".t(it.message ?: it.javaClass.simpleName)) }
         }
     }
 
@@ -202,7 +203,7 @@ object Updater {
         } finally {
             conn.disconnect()
         }
-        if (rel.apkSize > 0 && out.length() != rel.apkSize) error("download incomplete")
+        if (rel.apkSize > 0 && out.length() != rel.apkSize) error("download incomplete".t)
         return out
     }
 
@@ -216,10 +217,10 @@ object Updater {
         @Suppress("DEPRECATION")
         val signers = if (Build.VERSION.SDK_INT >= 28) info?.signingInfo?.let { if (it.hasMultipleSigners()) it.apkContentsSigners else it.signingCertificateHistory }
             else info?.signatures
-        if (info == null) { apk.delete(); error("the download is damaged") }
+        if (info == null) { apk.delete(); error("the download is damaged".t) }
         val want = BuildConfig.UPDATE_CERT_SHA256.lowercase()
         val ok = signers?.any { s -> java.security.MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) } == want } == true
-        if (!ok) { apk.delete(); error("the download isn't signed by Ark") }
+        if (!ok) { apk.delete(); error("the download isn't signed by Ark".t) }
     }
 
     private fun commit(apk: File) {
@@ -249,7 +250,7 @@ object Updater {
         if (Build.VERSION.SDK_INT >= 33 &&
             ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "App updates".t, NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
             ctx, 0,
             Intent(ctx, MainActivity::class.java).setAction(ACTION_SHOW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -257,8 +258,8 @@ object Updater {
         )
         val n = android.app.Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("Ark ${rel.version} is available")
-            .setContentText("Tap to update")
+            .setContentTitle("Ark %s is available".t(rel.version))
+            .setContentText("Tap to update".t)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
@@ -276,10 +277,10 @@ class UpdateReceiver : BroadcastReceiver() {
                 confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { context.startActivity(it) }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit
-            PackageInstaller.STATUS_FAILURE_ABORTED -> Updater.fail("Update cancelled.")
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Updater.fail("Update cancelled.".t)
             PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                Updater.fail("This install was signed with a different key. Uninstall it and install the APK from GitHub once.")
-            else -> Updater.fail("Update failed (${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: status})")
+                Updater.fail("This install was signed with a different key. Uninstall it and install the APK from GitHub once.".t)
+            else -> Updater.fail("Update failed (%s)".t(intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: status))
         }
     }
 }

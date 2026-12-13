@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -408,7 +409,7 @@ object Browser {
             select(next)
         }
         save()
-        if (undoable && entry != null) host?.snack("Closed ${title.ifBlank { entry.url }.take(32)}", "Undo") { reopen(entry, idx) }
+        if (undoable && entry != null) host?.snack("Closed %s".t(title.ifBlank { entry.url }.take(32)), "Undo".t) { reopen(entry, idx) }
     }
 
     fun closeAll(private: Boolean, undoable: Boolean = true) {
@@ -423,7 +424,7 @@ object Browser {
         if (current !in tabs) current = null
         viewEpoch++
         save()
-        if (undoable && entries.isNotEmpty()) host?.snack(if (gone.size == 1) "Closed 1 tab" else "Closed ${gone.size} tabs", "Undo") {
+        if (undoable && entries.isNotEmpty()) host?.snack(if (gone.size == 1) "Closed 1 tab".t else "Closed %s tabs".t(gone.size), "Undo".t) {
             entries.forEach { reopen(it, select = false) }
             select(tabs.lastOrNull { it.private == private })
         }
@@ -510,16 +511,18 @@ object Browser {
 
     /** Reading mode: the article alone, in the app's own colours. [bg], [fg] and [accent] are ARGB. */
     fun toggleReader(t: Tab, bg: Int, fg: Int, accent: Int) {
-        if (t.port == null) { host?.snack("Reading mode isn't available on this page"); return }
+        if (t.port == null) { host?.snack("Reading mode isn't available on this page".t); return }
         fun css(c: Int) = String.format("#%06x", c and 0xFFFFFF)
-        t.send(JSONObject().put("type", "reader").put("bg", css(bg)).put("fg", css(fg)).put("accent", css(accent)).put("size", Prefs.readerSize))
+        t.send(JSONObject().put("type", "reader").put("bg", css(bg)).put("fg", css(fg)).put("accent", css(accent)).put("size", Prefs.readerSize)
+            .put("labels", JSONObject().put("smaller", "Smaller text".t).put("larger", "Larger text".t).put("close", "Close reading mode".t)))
     }
 
     /** Starts (or cancels) picking an element of the page to hide for good. */
     fun pickElement(t: Tab, bar: Int? = null, onBar: Int? = null, accent: Int? = null, onAccent: Int? = null) {
-        if (t.port == null) { host?.snack("Can't hide things on this page"); return }
+        if (t.port == null) { host?.snack("Can't hide things on this page".t); return }
         fun css(c: Int) = String.format("#%06x", c and 0xFFFFFF)
         val m = JSONObject().put("type", "pick")
+            .put("labels", JSONObject().put("hint", "Tap what to hide".t).put("cancel", "Cancel".t).put("wider", "Wider".t).put("hide", "Hide".t))
         // The picker's bar uses Ark's own colour scheme, like the snackbar it resembles.
         if (bar != null && onBar != null && accent != null && onAccent != null) m.put("bar", css(bar)).put("onBar", css(onBar)).put("accent", css(accent)).put("onAccent", css(onAccent))
         t.send(m)
@@ -529,10 +532,10 @@ object Browser {
     fun elementHidden(t: Tab, selector: String) {
         val h = t.host
         if (h.isBlank() || selector.isBlank()) return
-        if (t.private) { host?.snack("Hidden until this page reloads"); return }
+        if (t.private) { host?.snack("Hidden until this page reloads".t); return }
         Prefs.addHidden(h, selector)
         Engine.pushCurtain()
-        host?.snack("Hidden on $h from now on", "Undo") {
+        host?.snack("Hidden on %s from now on".t(h), "Undo".t) {
             Prefs.removeHidden(h, selector); Engine.pushCurtain(); t.session?.reload()
         }
     }
@@ -816,7 +819,7 @@ object Browser {
                     val fb = runCatching { Intent.parseUri(request.uri, Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url") }.getOrNull()
                     if (fb != null) main.post { session.loadUri(fb) } else closeIfEmpty(t)
                 } else {
-                    if (!opened) host?.snack("No app can open this link")
+                    if (!opened) host?.snack("No app can open this link".t)
                     closeIfEmpty(t)
                 }
                 return GeckoResult.deny()
@@ -918,7 +921,7 @@ object Browser {
                 if (type.contains("x-xpinstall") || response.uri.substringBefore('?').endsWith(".xpi")) {
                     runCatching { response.body?.close() }
                     // The add-on's own permission dialog (Req.AddonInstall) asks before anything is installed.
-                    Engine.install(response.uri) { e -> if (e == null) host?.snack("Add-on added") }
+                    Engine.install(response.uri) { e -> if (e == null) host?.snack("Add-on added".t) }
                     closeIfEmpty(t)
                     return
                 }
@@ -957,7 +960,7 @@ object Browser {
             // Menu > Print: the whole page.
             override fun onPrint(session: GeckoSession) {
                 session.saveAsPdf().accept({ pdf -> if (pdf != null) main.post { host?.printPdf(pdf, t.title.ifBlank { hostOf(t.url) }) { } } },
-                    { main.post { host?.snack("Couldn't print this page") } })
+                    { main.post { host?.snack("Couldn't print this page".t) } })
             }
 
             // window.print() from the page.
@@ -1032,7 +1035,7 @@ object Browser {
             // which left it blank or frozen until you switched tabs.
             whenOpen(t, ensureSession(t))
             viewEpoch++
-            if (crashed) host?.snack("Page crashed and was reloaded")
+            if (crashed) host?.snack("Page crashed and was reloaded".t)
         }
     }
 
@@ -1194,31 +1197,31 @@ object Browser {
     /** Reserved address the error page's "Edit address" button points at; opens the address bar prefilled. */
     private const val EDIT_URI = "https://ark.invalid/edit"
 
-    private fun hostLabel(uri: String) = runCatching { Uri.parse(uri).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: "this site"
+    private fun hostLabel(uri: String) = runCatching { Uri.parse(uri).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: "this site".t
 
     /** Shown for the split second while Ark retries a failed load by itself. */
     private fun retryPage(uri: String): String {
         val html = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff8f8;color:#6f5a60;font-family:system-ui,sans-serif;font-size:16px}
-@media(prefers-color-scheme:dark){body{background:#000;color:#d3c1c6}}</style></head><body>Connecting to ${hostLabel(uri).replace("<", "&lt;")}…</body></html>"""
+@media(prefers-color-scheme:dark){body{background:#000;color:#d3c1c6}}</style></head><body>${"Connecting to %s…".t(hostLabel(uri)).replace("<", "&lt;")}</body></html>"""
         return "data:text/html;charset=utf-8;base64," + Base64.encodeToString(html.toByteArray(), Base64.NO_WRAP)
     }
 
     private fun errorPage(uri: String, error: WebRequestError): String {
         val host = hostLabel(uri)
-        val dohHint = if (Engine.dohUri() != null) " You're using Secure DNS (${Engine.dohName()}); if this keeps happening, try another provider in Settings." else ""
+        val dohHint = if (Engine.dohUri() != null) " You're using Secure DNS (%s); if this keeps happening, try another provider in Settings.".t(Engine.dohName()) else ""
         val (title, desc) = when {
-            error.code == WebRequestError.ERROR_UNKNOWN_HOST -> "Can't find this site" to "Ark couldn't look up $host. Check your connection, or the address may be mistyped.$dohHint"
-            error.code == WebRequestError.ERROR_NET_TIMEOUT -> "This site is taking too long" to "$host didn't answer in time. Check your connection and try again."
-            error.code == WebRequestError.ERROR_CONNECTION_REFUSED -> "Can't connect" to "$host refused the connection. The site may be down."
-            error.code == WebRequestError.ERROR_OFFLINE -> "You're offline" to "Connect to Wi-Fi or mobile data and try again."
+            error.code == WebRequestError.ERROR_UNKNOWN_HOST -> "Can't find this site".t to "Ark couldn't look up %s. Check your connection, or the address may be mistyped.%s".t(host, dohHint)
+            error.code == WebRequestError.ERROR_NET_TIMEOUT -> "This site is taking too long".t to "%s didn't answer in time. Check your connection and try again.".t(host)
+            error.code == WebRequestError.ERROR_CONNECTION_REFUSED -> "Can't connect".t to "%s refused the connection. The site may be down.".t(host)
+            error.code == WebRequestError.ERROR_OFFLINE -> "You're offline".t to "Connect to Wi-Fi or mobile data and try again.".t
             else -> when (error.category) {
-            WebRequestError.ERROR_CATEGORY_SECURITY -> "Connection isn't secure" to "The site's security certificate couldn't be verified, so Ark stopped loading it to protect you."
-            WebRequestError.ERROR_CATEGORY_NETWORK -> "Can't reach this site" to "Check your connection, or the address may be wrong. The server might also be down."
-            WebRequestError.ERROR_CATEGORY_URI -> "Invalid address" to "This web address doesn't look right."
-            WebRequestError.ERROR_CATEGORY_SAFEBROWSING -> "Deceptive or harmful site" to "This site was reported as unsafe by Safe Browsing."
-            WebRequestError.ERROR_CATEGORY_PROXY -> "Proxy error" to "The proxy server refused the connection."
-            else -> "Page couldn't load" to "Something went wrong while loading this page."
+            WebRequestError.ERROR_CATEGORY_SECURITY -> "Connection isn't secure".t to "The site's security certificate couldn't be verified, so Ark stopped loading it to protect you.".t
+            WebRequestError.ERROR_CATEGORY_NETWORK -> "Can't reach this site".t to "Check your connection, or the address may be wrong. The server might also be down.".t
+            WebRequestError.ERROR_CATEGORY_URI -> "Invalid address".t to "This web address doesn't look right.".t
+            WebRequestError.ERROR_CATEGORY_SAFEBROWSING -> "Deceptive or harmful site".t to "This site was reported as unsafe by Safe Browsing.".t
+            WebRequestError.ERROR_CATEGORY_PROXY -> "Proxy error".t to "The proxy server refused the connection.".t
+            else -> "Page couldn't load".t to "Something went wrong while loading this page.".t
             }
         }
         val esc = { s: String -> s.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;") }
@@ -1236,7 +1239,7 @@ code{display:block;word-break:break-all;color:var(--mut);font-size:13px;margin:1
 a{display:inline-block;background:var(--acc);color:var(--bg);padding:16px 28px;border-radius:999px;text-decoration:none;font-weight:700;font-size:16px;margin:0 8px 10px 0}
 a.alt{background:var(--chip);color:var(--fg)}
 </style></head><body><main><div class="blob">⚠︎</div><h1>${esc(title)}</h1><p>${esc(desc)}</p>
-<code>${esc(uri)} · error ${error.code}</code><a href="$EDIT_URI" class="alt">Edit address</a><a href="$RETRY_URI">Try again</a></main></body></html>"""
+<code>${esc(uri)} · ${esc("error %s".t(error.code))}</code><a href="$EDIT_URI" class="alt">${esc("Edit address".t)}</a><a href="$RETRY_URI">${esc("Try again".t)}</a></main></body></html>"""
         return "data:text/html;charset=utf-8;base64," + Base64.encodeToString(html.toByteArray(), Base64.NO_WRAP)
     }
 }

@@ -2,6 +2,7 @@
 
 package dev.vis.ark.ui
 
+import dev.vis.ark.t
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -99,7 +100,7 @@ fun HomeScreen(activity: MainActivity, onSearch: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) { while (true) { now = LocalDateTime.now(); delay(15_000) } }
-    val greeting = when (now.hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; in 18..22 -> "Good evening"; else -> "Good night" }
+    val greeting = when (now.hour) { in 5..11 -> "Good morning".t; in 12..17 -> "Good afternoon".t; in 18..22 -> "Good evening".t; else -> "Good night".t }
 
     Column(
         Modifier
@@ -139,8 +140,8 @@ fun HomeScreen(activity: MainActivity, onSearch: () -> Unit) {
             Row(Modifier.padding(start = 22.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 MIcon(Sym.Search, null, tint = cs.onSurfaceVariant)
                 Spacer(Modifier.width(14.dp))
-                Text("Search or type a URL", style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
-                androidx.compose.material3.IconButton(onClick = { activity.voice { Browser.open(it, inNewTab = true) } }) { MIcon(Sym.Mic, "Voice search", tint = cs.onSurfaceVariant) }
+                Text("Search or type a URL".t, style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+                androidx.compose.material3.IconButton(onClick = { activity.voice { Browser.open(it, inNewTab = true) } }) { MIcon(Sym.Mic, "Voice search".t, tint = cs.onSurfaceVariant) }
             }
         }
 
@@ -149,14 +150,14 @@ fun HomeScreen(activity: MainActivity, onSearch: () -> Unit) {
         // Pinned sites with expressive shapes
         val pins = Prefs.visiblePins()
         if (pins.isNotEmpty()) {
-            SectionLabel("Pinned")
+            SectionLabel("Pinned".t)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(14.dp), maxItemsInEachRow = 4, modifier = Modifier.fillMaxWidth()) {
                 pins.forEachIndexed { i, pin ->
                     val host = android.net.Uri.parse(pin.url).host?.removePrefix("www.") ?: ""
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).combinedClickable(
                             onClick = { Browser.newTab(pin.url) },
-                            onLongClick = { Prefs.removePin(pin); Browser.host?.snack("Unpinned ${pin.title}") },
+                            onLongClick = { Prefs.removePin(pin); Browser.host?.snack("Unpinned %s".t(pin.title)) },
                         ).padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -175,7 +176,7 @@ fun HomeScreen(activity: MainActivity, onSearch: () -> Unit) {
         if (Prefs.homeRecent) RecentCard()
 
         Text(
-            "Weather: Open-Meteo.com (CC BY 4.0) · Places: © OpenStreetMap contributors · Wikipedia (CC BY-SA) · Hacker News API · Engine: Mozilla GeckoView",
+            "Weather: Open-Meteo.com (CC BY 4.0) · Places: © OpenStreetMap contributors · Wikipedia (CC BY-SA) · Hacker News API · Engine: Mozilla GeckoView".t,
             style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
             modifier = Modifier.padding(top = 28.dp, bottom = 36.dp),
         )
@@ -235,34 +236,34 @@ private fun WeatherCard(activity: MainActivity) {
         val next = runCatching {
             val city = Prefs.weatherCity.trim()
             if (city.isNotEmpty()) {
-                val (lat, lon, name) = Net.geocode(city) ?: return@runCatching WeatherState.Error("Couldn't find \"$city\"")
+                val (lat, lon, name) = Net.geocode(city) ?: return@runCatching WeatherState.Error("Couldn't find \"%s\"".t(city))
                 WeatherState.Ready(Net.weather(lat, lon, name, Prefs.fahrenheit))
             } else if (!hasPerm) WeatherState.NeedsLocation
             else {
-                val loc = currentLocation(ctx) ?: return@runCatching WeatherState.Error("Location unavailable — turn on location or set a city in Settings")
-                val place = Net.placeName(loc.latitude, loc.longitude) ?: "Your location"
+                val loc = currentLocation(ctx) ?: return@runCatching WeatherState.Error("Location unavailable — turn on location or set a city in Settings".t)
+                val place = Net.placeName(loc.latitude, loc.longitude) ?: "Your location".t
                 WeatherState.Ready(Net.weather(loc.latitude, loc.longitude, place, Prefs.fahrenheit))
             }
-        }.getOrElse { WeatherState.Error("Weather unavailable (${it.message})") }
+        }.getOrElse { WeatherState.Error("Weather unavailable (%s)".t(it.message)) }
         if (next is WeatherState.Ready) Net.remember(memo, next.w)
         // A failed refresh keeps the forecast that's already on screen.
         if (next is WeatherState.Ready || shown == null) state = next
     }
 
-    SectionLabel("Weather")
+    SectionLabel("Weather".t)
     Card {
         when (val s = state) {
             WeatherState.Loading -> Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
             WeatherState.NeedsLocation -> Column(Modifier.padding(24.dp)) {
-                Text("Local weather", style = MaterialTheme.typography.titleLarge)
-                Text("Allow location to see weather where you are. Location stays on your device and is only sent to Open-Meteo as coordinates.", color = cs.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+                Text("Local weather".t, style = MaterialTheme.typography.titleLarge)
+                Text("Allow location to see weather where you are. Location stays on your device and is only sent to Open-Meteo as coordinates.".t, color = cs.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
                 FilledTonalButton(onClick = {
                     activity.requestAndroidPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) { reload++ }
-                }) { MIcon(Sym.LocationOn, null); Spacer(Modifier.width(8.dp)); Text("Use my location") }
+                }) { MIcon(Sym.LocationOn, null); Spacer(Modifier.width(8.dp)); Text("Use my location".t) }
             }
             is WeatherState.Error -> Column(Modifier.padding(24.dp)) {
                 Text(s.msg, color = cs.onSurfaceVariant)
-                FilledTonalButton(onClick = { reload++ }, modifier = Modifier.padding(top = 8.dp)) { Text("Retry") }
+                FilledTonalButton(onClick = { reload++ }, modifier = Modifier.padding(top = 8.dp)) { Text("Retry".t) }
             }
             is WeatherState.Ready -> WeatherBody(s.w)
         }
@@ -280,7 +281,7 @@ private fun WeatherBody(w: Net.Weather) {
                     Text(w.place, style = MaterialTheme.typography.titleMedium, color = cs.primary, modifier = Modifier.padding(start = 4.dp))
                 }
                 Text("${w.temp.roundToInt()}${w.unit}", style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Black)
-                Text("${Net.weatherText(w.code)} · feels ${w.feels.roundToInt()}°", style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant)
+                Text("%s · feels %s°".t(Net.weatherText(w.code), w.feels.roundToInt()), style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant)
             }
             Box(
                 Modifier.size(104.dp).clip((if (w.isDay) MaterialShapes.Sunny else MaterialShapes.Cookie12Sided).toShape()).background(if (w.isDay) cs.tertiaryContainer else cs.secondaryContainer),
@@ -290,14 +291,14 @@ private fun WeatherBody(w: Net.Weather) {
         Spacer(Modifier.height(14.dp))
         val h24 = use24h()
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat(Sym.WaterDrop, "${w.humidity}%", "Humidity", Modifier.weight(1f))
-            Stat(Sym.Air, "${w.wind.roundToInt()} ${if (w.unit == "°F") "mph" else "km/h"}", "Wind", Modifier.weight(1f))
+            Stat(Sym.WaterDrop, "${w.humidity}%", "Humidity".t, Modifier.weight(1f))
+            Stat(Sym.Air, "${w.wind.roundToInt()} ${if (w.unit == "°F") "mph" else "km/h"}", "Wind".t, Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat(Sym.WbSunny, "${w.uv.roundToInt()}", "UV index", Modifier.weight(1f))
-            if (w.isDay) Stat(Sym.WbTwilight, formatTime(w.sunset, h24), "Sunset", Modifier.weight(1f))
-            else Stat(Sym.Bedtime, formatTime(w.sunrise, h24), "Sunrise", Modifier.weight(1f))
+            Stat(Sym.WbSunny, "${w.uv.roundToInt()}", "UV index".t, Modifier.weight(1f))
+            if (w.isDay) Stat(Sym.WbTwilight, formatTime(w.sunset, h24), "Sunset".t, Modifier.weight(1f))
+            else Stat(Sym.Bedtime, formatTime(w.sunrise, h24), "Sunrise".t, Modifier.weight(1f))
         }
         Spacer(Modifier.height(14.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -358,11 +359,11 @@ private fun WikiCards() {
     }
     val f = feed
     if (f == null) {
-        if (!failed) { SectionLabel("Today on Wikipedia"); Card { Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() } } }
+        if (!failed) { SectionLabel("Today on Wikipedia".t); Card { Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() } } }
         return
     }
     f.featured?.let { a ->
-        SectionLabel("Featured article")
+        SectionLabel("Featured article".t)
         Card(Modifier.clickable { Browser.newTab(a.url) }) {
             Column {
                 a.image?.let { img -> NetImage(img, Modifier.fillMaxWidth().aspectRatio(16 / 9f)) }
@@ -374,7 +375,7 @@ private fun WikiCards() {
         }
     }
     if (f.news.isNotEmpty()) {
-        SectionLabel("In the news")
+        SectionLabel("In the news".t)
         Card {
             Column(Modifier.padding(vertical = 8.dp)) {
                 f.news.forEach { (text, url) ->
@@ -387,7 +388,7 @@ private fun WikiCards() {
         }
     }
     if (f.mostRead.isNotEmpty()) {
-        SectionLabel("Most read")
+        SectionLabel("Most read".t)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(f.mostRead) { a ->
                 Surface(onClick = { Browser.newTab(a.url) }, shape = RoundedCornerShape(28.dp), color = cs.surfaceContainerLow, modifier = Modifier.width(220.dp)) {
@@ -403,7 +404,7 @@ private fun WikiCards() {
         }
     }
     if (f.onThisDay.isNotEmpty()) {
-        SectionLabel("On this day")
+        SectionLabel("On this day".t)
         Card {
             Column(Modifier.padding(vertical = 8.dp)) {
                 f.onThisDay.forEach { (year, p) ->
@@ -437,7 +438,7 @@ private fun HackerNewsCard() {
         val fetched = runCatching { Net.hackerNews(8) }.getOrDefault(emptyList())
         if (fetched.isNotEmpty()) stories = Net.remember("hn", fetched) else if (stories == null) stories = emptyList()
     }
-    SectionLabel("Hacker News")
+    SectionLabel("Hacker News".t)
     Card {
         val s = stories
         if (s == null) Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
@@ -451,7 +452,7 @@ private fun HackerNewsCard() {
                     Column(Modifier.weight(1f)) {
                         Text(st.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
-                            "${st.score} points · ${android.net.Uri.parse(st.url).host?.removePrefix("www.") ?: ""}",
+                            "%s points".t(st.score) + " · " + (android.net.Uri.parse(st.url).host?.removePrefix("www.") ?: ""),
                             style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant,
                         )
                     }
@@ -459,7 +460,7 @@ private fun HackerNewsCard() {
                         onClick = { Browser.newTab("https://news.ycombinator.com/item?id=${st.id}") },
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        MIcon(Sym.Comment, "Comments", Modifier.size(18.dp))
+                        MIcon(Sym.Comment, "Comments".t, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("${st.comments}", style = MaterialTheme.typography.labelLarge)
                     }
@@ -478,7 +479,7 @@ private fun RecentCard() {
     val v = HistoryStore.version.intValue
     LaunchedEffect(v) { recent = withContext(Dispatchers.IO) { runCatching { HistoryStore.recent(30) }.getOrDefault(emptyList()) }.distinctBy { android.net.Uri.parse(it.url).host }.take(6) }
     if (recent.isEmpty()) return
-    SectionLabel("Jump back in")
+    SectionLabel("Jump back in".t)
     Card {
         Column(Modifier.padding(vertical = 8.dp)) {
             recent.forEach { h ->
@@ -521,7 +522,7 @@ fun BlankHome(onSearch: () -> Unit) {
     Box(
         Modifier.fillMaxSize().background(cs.surface).semantics(mergeDescendants = true) {
             role = androidx.compose.ui.semantics.Role.Button
-            contentDescription = "Search or type an address"
+            contentDescription = "Search or type an address".t
             onClick { onSearch(); true }
         },
         contentAlignment = Alignment.Center,

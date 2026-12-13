@@ -107,8 +107,8 @@ class MainActivity : ComponentActivity(), Host {
         val text = exportText; exportText = null
         if (uri == null || text == null) return@registerForActivityResult
         runCatching { contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } }
-            .onSuccess { snack("Passwords exported. Keep that file somewhere safe: anyone who opens it can read them.") }
-            .onFailure { snack("Couldn't save the file") }
+            .onSuccess { snack("Passwords exported. Keep that file somewhere safe: anyone who opens it can read them.".t) }
+            .onFailure { snack("Couldn't save the file".t) }
     }
 
     fun exportPasswords(csv: String) {
@@ -124,8 +124,8 @@ class MainActivity : ComponentActivity(), Host {
         val bytes = backupBytes; backupBytes = null
         if (uri == null || bytes == null) return@registerForActivityResult
         runCatching { contentResolver.openOutputStream(uri)?.use { it.write(bytes) } }
-            .onSuccess { snack("Backup saved. Keep the password safe: it can't be recovered.") }
-            .onFailure { snack("Couldn't save the backup") }
+            .onSuccess { snack("Backup saved. Keep the password safe: it can't be recovered.".t) }
+            .onFailure { snack("Couldn't save the backup".t) }
     }
     private var backupOpenCb: ((ByteArray?) -> Unit)? = null
     private val backupOpenLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -272,7 +272,7 @@ class MainActivity : ComponentActivity(), Host {
             applyRecentsPrivacy()
             done()
         }
-        if (!p.locked || !canAuthenticate()) go() else authenticate("Unlock ${p.name}") { ok -> if (ok) go() }
+        if (!p.locked || !canAuthenticate()) go() else authenticate("Unlock %s".t(p.name)) { ok -> if (ok) go() }
     }
 
     fun canAuthenticate(): Boolean = getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure == true
@@ -312,9 +312,9 @@ class MainActivity : ComponentActivity(), Host {
     private fun unlock() {
         if (!wantsLock()) { locked = false; return }
         // The phone's screen lock was removed, so there's nothing to check against: let the user in.
-        if (!canAuthenticate()) { locked = false; snack("${if (Prefs.appLock) "App lock" else "Profile lock"} is paused: your phone has no screen lock"); return }
+        if (!canAuthenticate()) { locked = false; snack(if (Prefs.appLock) "App lock is paused: your phone has no screen lock".t else "Profile lock is paused: your phone has no screen lock".t); return }
         // One check opens both: the app lock and the lock of the profile in use.
-        authenticate(if (Prefs.appLock) "Unlock Ark" else "Unlock ${Profiles.current.name}") { ok -> if (ok) locked = false }
+        authenticate(if (Prefs.appLock) "Unlock Ark".t else "Unlock %s".t(Profiles.current.name)) { ok -> if (ok) locked = false }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -382,6 +382,7 @@ class MainActivity : ComponentActivity(), Host {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        Lang.apply(this, newConfig.locales[0].language)
         if (Engine.isReady) { Engine.runtime.configurationChanged(newConfig); Engine.applyDarkReader() }
     }
 
@@ -424,7 +425,7 @@ class MainActivity : ComponentActivity(), Host {
             extras += Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, cameraUri)
                 .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }
-        val launch = if (capture && extras.isNotEmpty()) extras[0] else Intent.createChooser(get, "Choose file").apply {
+        val launch = if (capture && extras.isNotEmpty()) extras[0] else Intent.createChooser(get, "Choose file".t).apply {
             if (extras.isNotEmpty()) putExtra(Intent.EXTRA_INITIAL_INTENTS, extras.toTypedArray())
         }
         val needCam = extras.isNotEmpty() && ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
@@ -481,12 +482,12 @@ class MainActivity : ComponentActivity(), Host {
     /** Android's print dialog (printers, or "Save as PDF") for a PDF that GeckoView rendered. */
     override fun printPdf(pdf: java.io.InputStream, title: String, done: (Boolean) -> Unit) {
         val pm = getSystemService(android.print.PrintManager::class.java)
-        if (pm == null) { runCatching { pdf.close() }; done(false); snack("Printing isn't available"); return }
+        if (pm == null) { runCatching { pdf.close() }; done(false); snack("Printing isn't available".t); return }
         val file = File(cacheDir, "print.pdf")
         Thread {
             val ok = runCatching { pdf.use { i -> file.outputStream().use { i.copyTo(it) } } }.isSuccess
             runOnUiThread {
-                if (!ok) { done(false); snack("Couldn't print this page"); return@runOnUiThread }
+                if (!ok) { done(false); snack("Couldn't print this page".t); return@runOnUiThread }
                 var finished = false
                 val adapter = object : android.print.PrintDocumentAdapter() {
                     override fun onLayout(
@@ -494,7 +495,7 @@ class MainActivity : ComponentActivity(), Host {
                         cb: LayoutResultCallback, extras: Bundle?,
                     ) {
                         if (signal?.isCanceled == true) { cb.onLayoutCancelled(); return }
-                        val info = android.print.PrintDocumentInfo.Builder(title.take(60).ifBlank { "Page" } + ".pdf")
+                        val info = android.print.PrintDocumentInfo.Builder(title.take(60).ifBlank { "Page".t } + ".pdf")
                             .setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build()
                         cb.onLayoutFinished(info, old != new)
                     }
@@ -511,7 +512,7 @@ class MainActivity : ComponentActivity(), Host {
 
                     override fun onFinish() { done(finished) }
                 }
-                runCatching { pm.print(title.ifBlank { "Ark" }, adapter, null) }.onFailure { done(false); snack("Printing isn't available") }
+                runCatching { pm.print(title.ifBlank { "Ark" }, adapter, null) }.onFailure { done(false); snack("Printing isn't available".t) }
             }
         }.start()
     }
@@ -520,9 +521,9 @@ class MainActivity : ComponentActivity(), Host {
         voiceCb = cb
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Search or say a website")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Search or say a website".t)
         ownSheetOpen = true
-        runCatching { voiceLauncher.launch(i) }.onFailure { ownSheetOpen = false; snack("Voice input isn't available on this device") }
+        runCatching { voiceLauncher.launch(i) }.onFailure { ownSheetOpen = false; snack("Voice input isn't available on this device".t) }
     }
 
     fun askNotificationsOnce() {
@@ -534,7 +535,7 @@ class MainActivity : ComponentActivity(), Host {
 
     fun addToHomeScreen(url: String, title: String) {
         val sm = getSystemService(android.content.pm.ShortcutManager::class.java)
-        if (sm?.isRequestPinShortcutSupported != true) { snack("Your launcher doesn't support shortcuts"); return }
+        if (sm?.isRequestPinShortcutSupported != true) { snack("Your launcher doesn't support shortcuts".t); return }
         val info = android.content.pm.ShortcutInfo.Builder(this, "site-" + url.hashCode())
             .setShortLabel(title.ifBlank { url }.take(24))
             .setIcon(android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher))
@@ -545,7 +546,7 @@ class MainActivity : ComponentActivity(), Host {
 
     fun openDownloadsFolder() {
         val i = Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { startActivity(i) }.onFailure { snack("Couldn't open the Downloads app") }
+        runCatching { startActivity(i) }.onFailure { snack("Couldn't open the Downloads app".t) }
     }
 
     fun openDefaultBrowserSettings() {

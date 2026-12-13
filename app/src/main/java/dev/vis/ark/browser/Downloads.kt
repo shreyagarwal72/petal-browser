@@ -1,5 +1,6 @@
 package dev.vis.ark.browser
 
+import dev.vis.ark.t
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -126,8 +127,8 @@ object Downloads {
 
     /** Download a URL through Gecko's network stack (keeps cookies), e.g. from a long-press menu. */
     fun fetch(ctx: Context, url: String, referrer: String?, private: Boolean) {
-        Browser.host?.snack("Downloading…")
-        request(url, referrer, private, 0).accept({ r -> if (r != null) save(ctx, r, private, referrer) }, { e -> Browser.host?.snack("Download failed: ${e?.message}") })
+        Browser.host?.snack("Downloading…".t)
+        request(url, referrer, private, 0).accept({ r -> if (r != null) save(ctx, r, private, referrer) }, { e -> Browser.host?.snack("Download failed: %s".t(e?.message)) })
     }
 
     private fun request(url: String, referrer: String?, private: Boolean, from: Long): org.mozilla.geckoview.GeckoResult<WebResponse> {
@@ -140,7 +141,7 @@ object Downloads {
 
     fun save(ctx: Context, r: WebResponse, private: Boolean, referrer: String? = null) {
         load()
-        val body = r.body ?: run { Browser.host?.snack("Nothing to download"); return }
+        val body = r.body ?: run { Browser.host?.snack("Nothing to download".t); return }
         val mime = header(r, "content-type")?.substringBefore(';')?.trim()?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
         val name = fileName(r, mime)
         val total = header(r, "content-length")?.toLongOrNull() ?: -1L
@@ -162,7 +163,7 @@ object Downloads {
                 put(MediaStore.Downloads.MIME_TYPE, d.mime)
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
-            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw Exception("Storage unavailable")
+            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw Exception("Storage unavailable".t)
         } else {
             val dir = ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)!!.apply { mkdirs() }
             var f = File(dir, d.name); var i = 1
@@ -176,7 +177,7 @@ object Downloads {
     private fun start(ctx: Context, d: Active, body: java.io.InputStream, append: Boolean) {
         main.post {
             d.state = State.Running
-            if (active[d.id] == null) { active[d.id] = d; Browser.host?.snack("Downloading ${d.name}") }
+            if (active[d.id] == null) { active[d.id] = d; Browser.host?.snack("Downloading %s".t(d.name)) }
             persistActive()
         }
         Notifier.ensureChannels(ctx)
@@ -226,10 +227,10 @@ object Downloads {
                     if (active[d.id] !== d) return@post
                     if (d.resumable && !d.private && d.uri != null) {
                         d.state = State.Failed; persistActive()
-                        Browser.host?.snack("Download stopped: ${d.name}", "Retry") { resume(ctx, d) }
+                        Browser.host?.snack("Download stopped: %s".t(d.name), "Retry".t) { resume(ctx, d) }
                     } else {
                         discard(ctx, d)
-                        Browser.host?.snack("Download failed: ${e.message ?: d.name}")
+                        Browser.host?.snack("Download failed: %s".t(e.message ?: d.name))
                     }
                 }
                 Notifier.cancel(ctx, d.id)
@@ -245,7 +246,7 @@ object Downloads {
         active.remove(d.id); persistActive()
         if (!d.private) { items.add(0, item); persist() }
         if (notify) {
-            Browser.host?.snack("Downloaded ${d.name}", "Open") { open(ctx, item) }
+            Browser.host?.snack("Downloaded %s".t(d.name), "Open".t) { open(ctx, item) }
             Notifier.done(ctx, d.id, item)
         }
     }
@@ -258,10 +259,10 @@ object Downloads {
         val speed = android.text.format.Formatter.formatShortFileSize(ctx, d.rate) + "/s"
         val left = d.secondsLeft ?: return speed
         val time = when {
-            left < 60 -> "${left.coerceAtLeast(1)} s left"
-            left < 3_600 -> "${(left + 30) / 60} min left"
-            left < 86_400 -> "${left / 3_600} h ${(left % 3_600) / 60} min left"
-            else -> "${left / 86_400} d ${(left % 86_400) / 3_600} h left"
+            left < 60 -> "%s s left".t(left.coerceAtLeast(1))
+            left < 3_600 -> "%s min left".t((left + 30) / 60)
+            left < 86_400 -> "%s h %s min left".t(left / 3_600, (left % 3_600) / 60)
+            else -> "%s d %s h left".t(left / 86_400, (left % 86_400) / 3_600)
         }
         return "$speed · $time"
     }
@@ -288,7 +289,7 @@ object Downloads {
             // Anything but the rest of the file (206) or the whole file again (200) is an error page: keep what's saved.
             if (code != 206 && code != 200) {
                 runCatching { body.close() }
-                main.post { d.state = State.Failed; persistActive(); Browser.host?.snack("Couldn't resume ${d.name} (the site answered $code)") }
+                main.post { d.state = State.Failed; persistActive(); Browser.host?.snack("Couldn't resume %s (the site answered %s)".t(d.name, code)) }
                 return@accept
             }
             val partial = code == 206 && from > 0
@@ -299,7 +300,7 @@ object Downloads {
                 r.headers.entries.firstOrNull { it.key.equals("content-range", true) }?.value?.substringAfter('/')?.toLongOrNull()?.let { d.total = it }
             }
             start(ctx, d, body, append = partial)
-        }, { e -> main.post { d.state = State.Failed; persistActive(); Browser.host?.snack("Couldn't resume: ${e?.message ?: d.name}") } })
+        }, { e -> main.post { d.state = State.Failed; persistActive(); Browser.host?.snack("Couldn't resume: %s".t(e?.message ?: d.name)) } })
     }
 
     /** Stops a download and deletes what it had saved so far. */
@@ -317,7 +318,7 @@ object Downloads {
 
     fun open(ctx: Context, item: Item) {
         runCatching { ctx.startActivity(Intent.createChooser(openIntent(item), item.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onFailure { Browser.host?.snack("No app can open this file") }
+            .onFailure { Browser.host?.snack("No app can open this file".t) }
     }
 
     fun remove(ctx: Context, item: Item, deleteFile: Boolean) {
@@ -339,8 +340,8 @@ object Notifier : WebNotificationDelegate {
     fun ensureChannels(c: Context) {
         ctx = c.applicationContext
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(DL) == null) nm.createNotificationChannel(NotificationChannel(DL, "Downloads", NotificationManager.IMPORTANCE_LOW))
-        if (nm.getNotificationChannel(WEB) == null) nm.createNotificationChannel(NotificationChannel(WEB, "Website notifications", NotificationManager.IMPORTANCE_DEFAULT))
+        if (nm.getNotificationChannel(DL) == null) nm.createNotificationChannel(NotificationChannel(DL, "Downloads".t, NotificationManager.IMPORTANCE_LOW))
+        if (nm.getNotificationChannel(WEB) == null) nm.createNotificationChannel(NotificationChannel(WEB, "Website notifications".t, NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     private fun allowed() = Build.VERSION.SDK_INT < 33 ||
@@ -361,7 +362,7 @@ object Notifier : WebNotificationDelegate {
         ensureChannels(c); if (!allowed()) return
         val pi = PendingIntent.getActivity(ctx, id.toInt(), Downloads.openIntent(item), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(ctx, DL).setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(item.name).setContentText("Download complete").setContentIntent(pi).setAutoCancel(true).build()
+            .setContentTitle(item.name).setContentText("Download complete".t).setContentIntent(pi).setAutoCancel(true).build()
         nm().notify(id.toInt(), n)
     }
 
