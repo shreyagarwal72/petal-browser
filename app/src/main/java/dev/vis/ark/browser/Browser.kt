@@ -173,6 +173,7 @@ object Browser {
         if (initialized) return
         initialized = true
         app = ctx.applicationContext
+        PickedFiles.cleanOnStart(app)
         SessionStore.init(app)
         if (Prefs.restoreTabs && !Prefs.forget) restore() else {
             if (Prefs.getString("tabs") != null) Prefs.putString("tabs", null)
@@ -401,7 +402,7 @@ object Browser {
         val title = t.title; val priv = t.private
         Media.tabClosed(t); Listen.tabChanged(t)
         val entry = archive(t)
-        t.session?.close(); t.session = null; t.port = null
+        t.session?.closeWithFiles(); t.session = null; t.port = null
         if (wasCurrent) {
             val parent = tabs.firstOrNull { it.id == t.parentId && it.private == priv }
             val sameKind = tabs.filter { it.private == priv }
@@ -417,7 +418,7 @@ object Browser {
         val entries = gone.mapNotNull { t ->
             Media.tabClosed(t)
             val c = archive(t)
-            t.session?.close(); t.session = null; t.port = null
+            t.session?.closeWithFiles(); t.session = null; t.port = null
             tabs.remove(t)
             c
         }
@@ -437,7 +438,7 @@ object Browser {
     fun switchProfile(id: Int) {
         if (id == dev.vis.ark.data.Prefs.profile) return
         saveNow(sync = true)
-        tabs.forEach { Media.tabClosed(it); Listen.tabChanged(it); runCatching { it.session?.close() } }
+        tabs.forEach { Media.tabClosed(it); Listen.tabChanged(it); runCatching { it.session?.closeWithFiles() } }
         dismissPrompts()
         tabs.clear(); closed.clear()
         current = null
@@ -452,7 +453,7 @@ object Browser {
 
     /** Fire mode: drop every tab (normal and private) and the saved tab list, with no undo. */
     fun wipeTabs() {
-        tabs.forEach { runCatching { it.session?.close() } }
+        tabs.forEach { runCatching { it.session?.closeWithFiles() } }
         tabs.clear()
         closed.clear()
         dismissPrompts()
@@ -579,7 +580,7 @@ object Browser {
     private fun discard(t: Tab) {
         val s = t.session ?: return
         Media.tabClosed(t)
-        runCatching { s.close() }
+        runCatching { s.closeWithFiles() }
         t.session = null; t.port = null
         t.loading = false; t.progress = 0; t.reader = false; t.picking = false; t.translating = false
         if (!Prefs.forget) {
@@ -1023,10 +1024,10 @@ object Browser {
         main.post {
             if (t.session !== dead) return@post
             // An installed web app's window brings its own page back.
-            t.onRecover?.let { cb -> runCatching { dead.close() }; t.session = null; t.port = null; cb(); return@post }
+            t.onRecover?.let { cb -> runCatching { dead.closeWithFiles() }; t.session = null; t.port = null; cb(); return@post }
             val wasCurrent = current === t
             Media.tabClosed(t)
-            runCatching { dead.close() }
+            runCatching { dead.closeWithFiles() }
             t.session = null; t.port = null
             t.loading = false; t.progress = 0; t.reader = false; t.picking = false
             // In the background the tab just stays asleep; onForeground wakes it when Ark is looked at again.
@@ -1176,14 +1177,22 @@ object Browser {
             val h = host ?: return GeckoResult.fromValue(prompt.dismiss())
             val types = prompt.mimeTypes?.filter { it.contains('/') }?.toTypedArray()?.takeIf { it.isNotEmpty() } ?: arrayOf("*/*")
             main.post {
-                h.pickFiles(types, prompt.type == PromptDelegate.FilePrompt.Type.MULTIPLE, prompt.capture != PromptDelegate.FilePrompt.Capture.NONE) { uris ->
-                    r.complete(
-                        when {
-                            uris.isNullOrEmpty() -> prompt.dismiss()
-                            prompt.type == PromptDelegate.FilePrompt.Type.MULTIPLE -> prompt.confirm(app, uris)
-                            else -> prompt.confirm(app, uris[0])
+                val multiple = prompt.type == PromptDelegate.FilePrompt.Type.MULTIPLE
+                h.pickFiles(types, multiple, prompt.capture != PromptDelegate.FilePrompt.Capture.NONE) { uris ->
+                    if (prompt.isComplete) return@pickFiles
+                    if (uris.isNullOrEmpty() || !session.isOpen) {
+                        r.complete(prompt.dismiss())
+                        return@pickFiles
+                    }
+                    PickedFiles.prepare(app, session, if (multiple) uris else arrayOf(uris.first())) { files ->
+                        if (prompt.isComplete) return@prepare
+                        if (files == null || !session.isOpen) {
+                            if (session.isOpen) host?.snack("Couldn't read that file".t)
+                            r.complete(prompt.dismiss())
+                        } else {
+                            r.complete(if (multiple) prompt.confirm(app, files) else prompt.confirm(app, files.first()))
                         }
-                    )
+                    }
                 }
             }
             return r

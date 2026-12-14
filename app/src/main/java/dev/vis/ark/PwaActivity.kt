@@ -58,6 +58,7 @@ import dev.vis.ark.browser.Host
 import dev.vis.ark.browser.Req
 import dev.vis.ark.browser.Tab
 import dev.vis.ark.browser.WebApps
+import dev.vis.ark.browser.closeWithFiles
 import dev.vis.ark.data.HistoryStore
 import dev.vis.ark.data.Prefs
 import dev.vis.ark.ui.ArcSheet
@@ -224,7 +225,7 @@ class PwaActivity : ComponentActivity(), Host {
     override fun onPause() { super.onPause(); tab?.session?.setActive(false) }
 
     override fun onDestroy() {
-        tab?.session?.close()
+        tab?.session?.closeWithFiles()
         if (Browser.host === this) Browser.host = null
         super.onDestroy()
     }

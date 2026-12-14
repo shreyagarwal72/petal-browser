@@ -345,65 +345,86 @@ private class ToyHaptics(private val view: View) {
 fun BoxScope.SpinLogo(onTap: () -> Unit) {
     val view = LocalView.current
     var angle by remember { mutableFloatStateOf(0f) }
-    var spin by remember { mutableFloatStateOf(0f) } // degrees per second
     var held by remember { mutableStateOf(false) }
-    var lastTick by remember { mutableFloatStateOf(0f) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    val scope = rememberCoroutineScope()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        if (held) 1.35f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), label = "spinSize",
+    )
+    fun spinToRest(speed: Float) = scope.launch {
+        var v = speed
         var last = withFrameNanos { it }
-        while (true) {
+        while (abs(v) > 55f) {
             val now = withFrameNanos { it }
             val dt = ((now - last) / 1e9f).coerceAtMost(0.05f)
             last = now
-            if (!held && spin != 0f) {
-                angle += spin * dt
-                spin *= exp(-0.7f * dt)
-                if (abs(spin) < 3f) spin = 0f
-                // A soft tick each time a blade passes (every 90 degrees) while it's spinning fast.
-                if (abs(spin) > 240f && floor(angle / 90f) != lastTick) { lastTick = floor(angle / 90f); view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+            val decay = exp(-0.7f * dt)
+            val before = angle
+            angle += v * (1f - decay) / 0.7f
+            v *= decay
+            if (abs(v) > 240f && floor(angle / 90f) != floor(before / 90f)) {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             }
         }
+        val upright = kotlin.math.round(angle / 360f) * 360f
+        animate(angle, upright, v, spring(0.85f, Spring.StiffnessLow)) { a, _ -> angle = a }
+        angle = 0f
     }
-    val size by androidx.compose.animation.core.animateFloatAsState(
-        if (held) 1.35f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), label = "spinSize",
-    )
+
     Image(
         painterResource(dev.vis.ark.R.drawable.ic_launcher_fg), "Ark",
         Modifier
             .align(Alignment.Center)
             .requiredSize(180.dp)
-            .graphicsLayer { rotationZ = angle; scaleX = size; scaleY = size }
+            // Keep the pointer coordinates fixed while the image turns and grows underneath.
             .pointerInput(Unit) {
+                var coast: Job? = null
+                val centre = Offset(size.width / 2f, size.height / 2f)
+                val hub = 14.dp.toPx()
                 awaitEachGesture {
                     val down = awaitFirstDown()
+                    coast?.cancel()
                     held = true
-                    spin = 0f
                     val tracker = VelocityTracker()
-                    val centre = Offset(this.size.width / 2f, this.size.height / 2f)
-                    var prev = kotlin.math.atan2(down.position.y - centre.y, down.position.x - centre.x)
-                    var moved = 0f
-                    val t0 = down.uptimeMillis
-                    val track = ArrayList<Pair<Long, Float>>()
-                    while (true) {
-                        val ev = awaitPointerEvent()
-                        val c = ev.changes.first()
-                        if (!c.pressed) break
-                        val a = kotlin.math.atan2(c.position.y - centre.y, c.position.x - centre.x)
-                        var d = (a - prev) * (180f / PI.toFloat())
-                        if (d > 180f) d -= 360f
-                        if (d < -180f) d += 360f
-                        prev = a
-                        angle += d; moved += abs(d)
-                        track.add(c.uptimeMillis to d)
-                        c.consume()
+                    tracker.addPosition(down.uptimeMillis, Offset(angle, 0f))
+                    var dragged = false
+                    var lastMotion = down.uptimeMillis
+                    try {
+                        while (true) {
+                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (c.isConsumed) break
+                            if (!c.pressed) {
+                                if (!dragged && c.uptimeMillis - down.uptimeMillis < 350) {
+                                    onTap()
+                                } else {
+                                    val speed = if (c.uptimeMillis - lastMotion > 80) 0f
+                                        else tracker.calculateVelocity().x.coerceIn(-3600f, 3600f)
+                                    coast = spinToRest(speed)
+                                }
+                                break
+                            }
+                            if ((c.position - down.position).getDistance() > viewConfiguration.touchSlop) dragged = true
+                            if (!dragged) continue
+                            c.consume()
+                            val delta = spinDelta(c.previousPosition - centre, c.position - centre, hub)
+                            angle += delta
+                            if (delta != 0f) lastMotion = c.uptimeMillis
+                            tracker.addPosition(c.uptimeMillis, Offset(angle, 0f))
+                        }
+                    } finally {
+                        held = false
                     }
-                    held = false
-                    val now = track.lastOrNull()?.first ?: t0
-                    val recent = track.filter { now - it.first <= 90 }
-                    val span = ((recent.lastOrNull()?.first ?: 0L) - (recent.firstOrNull()?.first ?: 0L)).coerceAtLeast(16L)
-                    spin = if (recent.size >= 2) recent.sumOf { it.second.toDouble() }.toFloat() / (span / 1000f) else 0f
-                    spin = spin.coerceIn(-3600f, 3600f)
-                    if (moved < 8f && now - t0 < 350) onTap()
                 }
-            },
+            }
+            .graphicsLayer { rotationZ = angle; scaleX = scale; scaleY = scale },
     )
+}
+
+// Signed angle between successive radii. Ignore motion across the hub, where a tiny
+// change in finger position could otherwise turn the logo upside down.
+internal fun spinDelta(from: Offset, to: Offset, hub: Float): Float {
+    if (from.getDistance() < hub || to.getDistance() < hub) return 0f
+    val cross = from.x * to.y - from.y * to.x
+    val dot = from.x * to.x + from.y * to.y
+    if (dot < 0f && abs(cross) < hub * (to - from).getDistance()) return 0f
+    return kotlin.math.atan2(cross, dot) * (180f / PI.toFloat())
 }

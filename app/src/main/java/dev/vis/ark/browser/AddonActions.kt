@@ -142,6 +142,6 @@ object AddonActions {
     fun closePanel() {
         val p = panel ?: return
         panel = null
-        runCatching { p.session.close() }
+        runCatching { p.session.closeWithFiles() }
     }
 }
