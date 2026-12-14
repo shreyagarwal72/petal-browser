@@ -520,11 +520,7 @@ fun BlankHome(onSearch: () -> Unit) {
         onDispose { if (activity != null && before != null) activity.requestedOrientation = before }
     }
     Box(
-        Modifier.fillMaxSize().background(cs.surface).semantics(mergeDescendants = true) {
-            role = androidx.compose.ui.semantics.Role.Button
-            contentDescription = "Search or type an address".t
-            onClick { onSearch(); true }
-        },
+        Modifier.fillMaxSize().background(cs.surface),
         contentAlignment = Alignment.Center,
     ) {
         // The adaptive-icon foreground (artwork in the middle of a 108dp canvas), as a throwable toy.

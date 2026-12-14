@@ -888,5 +888,15 @@
 "Update failed (%s)": "Aktualizace selhala (%s)",
   "Desktop": "Počítač",
   "Quick tile": "Rychlá dlaždice",
-  "Two rows of tiles": "Dva řádky dlaždic"
+  "Two rows of tiles": "Dva řádky dlaždic",
+  "Auto-open keyboard": "Automaticky otevřít klávesnici",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "Při spuštění Arku otevře vyhledávání a klávesnici. Vypnuto: aplikace se jen otevře a hledat začnete klepnutím na +.",
+  "Screenshot restriction": "Zákaz snímků obrazovky",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "Blokuje snímky a nahrávání obrazovky a při sdílení zobrazí prázdnou obrazovku",
+  "Turn off app lock": "Vypnout zámek aplikace",
+  "Lock after leaving Ark": "Zamknout po opuštění Arku",
+  "Right away": "Okamžitě",
+  "Show in menu": "Zobrazit v nabídce",
+  "1 min": "1 min",
+  "15 min": "15 min"
 }

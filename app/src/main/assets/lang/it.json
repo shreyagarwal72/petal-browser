@@ -888,5 +888,15 @@
 "Update failed (%s)": "Aggiornamento non riuscito (%s)",
   "Desktop": "Desktop",
   "Quick tile": "Scorciatoia",
-  "Two rows of tiles": "Due righe di scorciatoie"
+  "Two rows of tiles": "Due righe di scorciatoie",
+  "Auto-open keyboard": "Apri la tastiera automaticamente",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "Apre la ricerca e la tastiera all’avvio di Ark. Disattivato: si apre solo l’app e tocchi + per cercare.",
+  "Screenshot restriction": "Blocco screenshot",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "Blocca screenshot e registrazione dello schermo e mostra uno schermo vuoto durante la condivisione",
+  "Turn off app lock": "Disattiva il blocco dell’app",
+  "Lock after leaving Ark": "Blocca dopo l’uscita da Ark",
+  "Right away": "Subito",
+  "Show in menu": "Mostra nel menu",
+  "1 min": "1 min",
+  "15 min": "15 min"
 }

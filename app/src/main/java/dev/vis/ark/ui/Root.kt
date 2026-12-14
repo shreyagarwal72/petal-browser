@@ -119,7 +119,7 @@ fun ArkRoot(activity: MainActivity) {
     // Fresh install / no tabs: open straight into search like Arc (or load the homepage).
     // Not when another app started Ark to open a link: that link's tab is about to appear.
     LaunchedEffect(Unit) {
-        if (Browser.tabs.isEmpty() && sheet == null && homepageUrl() == null && !MainActivity.launchedWithLink) sheet = Sheet.Search()
+        if (Prefs.autoKeyboard && Browser.tabs.isEmpty() && sheet == null && homepageUrl() == null && !MainActivity.launchedWithLink) sheet = Sheet.Search()
         MainActivity.launchedWithLink = false
     }
     // A link from another app opened a tab: show it, not whatever sheet or screen was on top.

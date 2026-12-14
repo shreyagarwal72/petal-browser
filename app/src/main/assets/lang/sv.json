@@ -888,5 +888,15 @@
 "Update failed (%s)": "Uppdateringen misslyckades (%s)",
   "Desktop": "Dator",
   "Quick tile": "Snabbruta",
-  "Two rows of tiles": "Två rader med rutor"
+  "Two rows of tiles": "Två rader med rutor",
+  "Auto-open keyboard": "Öppna tangentbordet automatiskt",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "Öppnar sökning och tangentbordet när Ark startar. Av: appen öppnas bara och du trycker på + för att söka.",
+  "Screenshot restriction": "Skärmdumpsbegränsning",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "Blockerar skärmdumpar och skärminspelning och visar en tom skärm vid delning",
+  "Turn off app lock": "Stäng av applåset",
+  "Lock after leaving Ark": "Lås efter att du lämnat Ark",
+  "Right away": "Direkt",
+  "Show in menu": "Visa i menyn",
+  "1 min": "1 min",
+  "15 min": "15 min"
 }

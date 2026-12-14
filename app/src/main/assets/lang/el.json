@@ -888,5 +888,15 @@
 "Update failed (%s)": "Η ενημέρωση απέτυχε (%s)",
   "Desktop": "Υπολογιστής",
   "Quick tile": "Γρήγορο πλακίδιο",
-  "Two rows of tiles": "Δύο σειρές πλακιδίων"
+  "Two rows of tiles": "Δύο σειρές πλακιδίων",
+  "Auto-open keyboard": "Αυτόματο άνοιγμα πληκτρολογίου",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "Ανοίγει την αναζήτηση και το πληκτρολόγιο όταν ξεκινά το Ark. Ανενεργό: ανοίγει μόνο η εφαρμογή και πατάτε + για αναζήτηση.",
+  "Screenshot restriction": "Περιορισμός στιγμιότυπων",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "Αποκλείει τα στιγμιότυπα και την εγγραφή οθόνης και δείχνει κενή οθόνη κατά την κοινοποίηση",
+  "Turn off app lock": "Απενεργοποίηση κλειδώματος εφαρμογής",
+  "Lock after leaving Ark": "Κλείδωμα μετά την έξοδο από το Ark",
+  "Right away": "Άμεσα",
+  "Show in menu": "Εμφάνιση στο μενού",
+  "1 min": "1 λεπτά",
+  "15 min": "15 λεπτά"
 }

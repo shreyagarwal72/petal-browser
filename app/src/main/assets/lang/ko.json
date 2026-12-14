@@ -888,5 +888,15 @@
 "Update failed (%s)": "업데이트 실패 (%s)",
   "Desktop": "데스크톱",
   "Quick tile": "빠른 타일",
-  "Two rows of tiles": "타일 2줄로 보기"
+  "Two rows of tiles": "타일 2줄로 보기",
+  "Auto-open keyboard": "키보드 자동으로 열기",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "Ark를 시작할 때 검색과 키보드를 엽니다. 끄면 앱만 열리고 +를 탭해 검색해요.",
+  "Screenshot restriction": "스크린샷 제한",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "스크린샷과 화면 녹화를 막고, 화면을 공유할 때는 빈 화면을 보여줘요",
+  "Turn off app lock": "앱 잠금 끄기",
+  "Lock after leaving Ark": "Ark를 나간 뒤 잠금",
+  "Right away": "즉시",
+  "Show in menu": "메뉴에 표시",
+  "1 min": "1 min",
+  "15 min": "15 min"
 }

@@ -888,5 +888,15 @@
 "Update failed (%s)": "Aktualizacja nie powiodła się (%s)",
   "Desktop": "Komputer",
   "Quick tile": "Szybki kafelek",
-  "Two rows of tiles": "Dwa rzędy kafelków"
+  "Two rows of tiles": "Dwa rzędy kafelków",
+  "Auto-open keyboard": "Automatycznie otwieraj klawiaturę",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "Otwiera wyszukiwanie i klawiaturę po uruchomieniu Arka. Wyłączone: otwiera się tylko aplikacja, a aby wyszukać, dotkniesz +.",
+  "Screenshot restriction": "Blokada zrzutów ekranu",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "Blokuje zrzuty ekranu i nagrywanie ekranu, a podczas udostępniania pokazuje pusty ekran",
+  "Turn off app lock": "Wyłącz blokadę aplikacji",
+  "Lock after leaving Ark": "Zablokuj po opuszczeniu Arka",
+  "Right away": "Od razu",
+  "Show in menu": "Pokaż w menu",
+  "1 min": "1 min",
+  "15 min": "15 min"
 }

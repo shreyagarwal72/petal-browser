@@ -888,5 +888,15 @@
 "Update failed (%s)": "Ошибка обновления (%s)",
   "Desktop": "ПК-версия",
   "Quick tile": "Быстрая плитка",
-  "Two rows of tiles": "Два ряда плиток"
+  "Two rows of tiles": "Два ряда плиток",
+  "Auto-open keyboard": "Открывать клавиатуру автоматически",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "При запуске Ark открывает поиск и клавиатуру. Выключено: открывается только приложение, а для поиска нужно нажать +.",
+  "Screenshot restriction": "Запрет снимков экрана",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "Блокирует снимки и запись экрана, а при трансляции показывает пустой экран",
+  "Turn off app lock": "Отключить блокировку приложения",
+  "Lock after leaving Ark": "Блокировать после выхода из Ark",
+  "Right away": "Сразу",
+  "Show in menu": "Показывать в меню",
+  "1 min": "1 мин",
+  "15 min": "15 мин"
 }

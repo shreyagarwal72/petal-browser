@@ -71,7 +71,8 @@ fun AddonIcon(image: org.mozilla.geckoview.Image?, size: Dp, modifier: Modifier 
  */
 @Composable
 fun AddonButtons(tab: Tab?, onRun: () -> Unit) {
-    val buttons = AddonActions.buttons(tab)
+    val hidden = dev.vis.ark.data.Prefs.menuHidden.split(',')
+    val buttons = AddonActions.buttons(tab).filter { it.ext.id !in hidden }
     if (buttons.isEmpty()) return
     val cs = MaterialTheme.colorScheme
     Row(

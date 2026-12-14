@@ -61,6 +61,11 @@ object Prefs {
     // Appearance
     var themeMode by Pref("themeMode", 0)          // 0 system, 1 light, 2 dark
     var quickTools by Pref("quickTools", "")       // ids of the menu's top tiles (4 or 8), "" = the default four
+    var tabView by Pref("tabView", 0)              // tab switcher: 0 grid on wide screens and cards on phones, 1 cards, 2 grid
+    var autoKeyboard by Pref("autoKeyboard", true) // open Search and the keyboard when Ark starts with no tab
+    var lockAfter by Pref("lockAfter", 0)          // app lock delay: 0 right away, 1 one minute, 2 five, 3 fifteen, 4 thirty
+    var noScreenshots by Pref("noScreenshots", false) // FLAG_SECURE: no screenshots, recordings or screen sharing
+    var menuHidden by Pref("menuHidden", "")       // ids of add-ons kept out of the menu, comma separated
     var language by Pref("language", "")           // "" follows the phone; otherwise a code from Lang.NAMES
     var oled by Pref("oled", false)
     var dynamicColor by Pref("dynamicColor", true)

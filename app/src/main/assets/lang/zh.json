@@ -888,5 +888,15 @@
 "Update failed (%s)": "更新失败（%s）",
   "Desktop": "桌面版",
   "Quick tile": "快捷方块",
-  "Two rows of tiles": "显示两行方块"
+  "Two rows of tiles": "显示两行方块",
+  "Auto-open keyboard": "自动打开键盘",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "启动 Ark 时打开搜索和键盘。关闭后只会打开应用，点按 + 才开始搜索。",
+  "Screenshot restriction": "限制截屏",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "禁止截屏和录屏，共享屏幕时显示空白画面",
+  "Turn off app lock": "关闭应用锁",
+  "Lock after leaving Ark": "离开 Ark 后锁定",
+  "Right away": "立即",
+  "Show in menu": "在菜单中显示",
+  "1 min": "1 分钟",
+  "15 min": "15 分钟"
 }

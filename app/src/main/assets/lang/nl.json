@@ -888,5 +888,15 @@
 "Update failed (%s)": "Bijwerken mislukt (%s)",
   "Desktop": "Desktop",
   "Quick tile": "Snelkoppeling",
-  "Two rows of tiles": "Twee rijen tegels"
+  "Two rows of tiles": "Twee rijen tegels",
+  "Auto-open keyboard": "Toetsenbord automatisch openen",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "Opent zoeken en het toetsenbord zodra Ark start. Uit: de app opent alleen, en je tikt op + om te zoeken.",
+  "Screenshot restriction": "Schermafbeeldingen beperken",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "Blokkeert schermafbeeldingen en schermopnamen en toont een leeg scherm bij delen",
+  "Turn off app lock": "App-vergrendeling uitschakelen",
+  "Lock after leaving Ark": "Vergrendelen na verlaten van Ark",
+  "Right away": "Direct",
+  "Show in menu": "Tonen in menu",
+  "1 min": "1 min",
+  "15 min": "15 min"
 }

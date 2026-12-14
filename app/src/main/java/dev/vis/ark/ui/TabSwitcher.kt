@@ -73,7 +73,9 @@ import kotlin.math.roundToInt
 fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     var privateMode by rememberSaveable { mutableStateOf(Browser.current?.private == true) }
-    var grid by rememberSaveable { mutableStateOf(false) }
+    val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    // Remembered between visits; until the user picks one, tablets get the grid and phones the cards.
+    val grid = when (dev.vis.ark.data.Prefs.tabView) { 1 -> false; 2 -> true; else -> screenW >= 600 }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     val needle = query.trim()
@@ -142,7 +144,7 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                     }
                 } else if (grid || searching) {
                     LazyVerticalGrid(
-                        GridCells.Adaptive(160.dp), contentPadding = PaddingValues(16.dp),
+                        GridCells.Adaptive(160.dp), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         items(list, key = { it.id }) { t ->
@@ -154,7 +156,7 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                     val pager = rememberPagerState(initialPage = start) { list.size }
                     HorizontalPager(
                         state = pager,
-                        contentPadding = PaddingValues(horizontal = 64.dp),
+                        contentPadding = PaddingValues(horizontal = maxOf(64, (screenW - 480) / 2).dp),
                         pageSpacing = 14.dp,
                         modifier = Modifier.fillMaxSize(),
                         key = { list[it].id },
@@ -182,7 +184,7 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    IconButton(onClick = { grid = !grid }, modifier = Modifier.size(56.dp)) {
+                    IconButton(onClick = { dev.vis.ark.data.Prefs.tabView = if (grid) 1 else 2 }, modifier = Modifier.size(56.dp)) {
                         MIcon(if (grid) Sym.ViewCarousel else Sym.GridView, if (grid) "Card view".t else "Grid view".t, Modifier.size(28.dp))
                     }
                 }

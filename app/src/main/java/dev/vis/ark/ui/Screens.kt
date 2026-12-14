@@ -249,19 +249,23 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
                     modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 14.dp),
                 )
             }
-            item { ChoiceGroup("Clock".t, listOf("System".t, "12-hour".t, "24-hour".t), Prefs.clock, index = 0, count = 7) { Prefs.clock = it } }
-            item { ToggleRow("Weather".t, Prefs.homeWeather, 1, 7, "Open-Meteo, no account needed".t) { Prefs.homeWeather = it } }
-            item { TextRow("Weather city".t, Prefs.weatherCity, "Leave empty to use your location".t, 2, 7) { Prefs.weatherCity = it } }
-            item { ToggleRow("Fahrenheit".t, Prefs.fahrenheit, 3, 7) { Prefs.fahrenheit = it } }
-            item { ToggleRow("Wikipedia".t, Prefs.homeWiki, 4, 7, "Featured article, news, on this day".t) { Prefs.homeWiki = it } }
-            item { ToggleRow("Hacker News".t, Prefs.homeHN, 5, 7) { Prefs.homeHN = it } }
-            item { ToggleRow("Recently visited".t, Prefs.homeRecent, 6, 7) { Prefs.homeRecent = it } }
+            if (Prefs.homeMode == 0) {
+                item { ChoiceGroup("Clock".t, listOf("System".t, "12-hour".t, "24-hour".t), Prefs.clock, index = 0, count = 7) { Prefs.clock = it } }
+                item { ToggleRow("Weather".t, Prefs.homeWeather, 1, 7, "Open-Meteo, no account needed".t) { Prefs.homeWeather = it } }
+                item { TextRow("Weather city".t, Prefs.weatherCity, "Leave empty to use your location".t, 2, 7) { Prefs.weatherCity = it } }
+                item { ToggleRow("Fahrenheit".t, Prefs.fahrenheit, 3, 7) { Prefs.fahrenheit = it } }
+                item { ToggleRow("Wikipedia".t, Prefs.homeWiki, 4, 7, "Featured article, news, on this day".t) { Prefs.homeWiki = it } }
+                item { ToggleRow("Hacker News".t, Prefs.homeHN, 5, 7) { Prefs.homeHN = it } }
+                item { ToggleRow("Recently visited".t, Prefs.homeRecent, 6, 7) { Prefs.homeRecent = it } }
+            }
+            item { ToggleRow("Auto-open keyboard".t, Prefs.autoKeyboard, 0, 1, "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.".t) { Prefs.autoKeyboard = it } }
 
             item { SectionLabel("Ad blocker".t) }
+            val adsOn = Prefs.adBlock && Engine.adBlocker?.metaData?.enabled != false
             item {
                 val ubo = Engine.adBlocker
                 ToggleRow(
-                    "Block ads".t, Prefs.adBlock && ubo?.metaData?.enabled != false, 0, 2,
+                    "Block ads".t, Prefs.adBlock && ubo?.metaData?.enabled != false, 0, if (adsOn) 2 else 1,
                     when {
                         Engine.adBlockInstalling.value -> "Setting up uBlock Origin…".t
                         ubo != null -> "uBlock Origin %s · ads, trackers, malware & annoyances".t(ubo.metaData.version)
@@ -269,7 +273,7 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
                     },
                 ) { Engine.setAdBlock(activity, it) }
             }
-            item {
+            if (adsOn) item {
                 ClickRow("Filters & allowed sites".t, "Choose filter lists, allow ads on sites you support".t, 1, 2) {
                     val url = Engine.adBlocker?.metaData?.optionsPageUrl
                     if (url != null) { Browser.newTab(url); onBack() } else Browser.host?.snack("Turn on the ad blocker first".t)
@@ -279,26 +283,28 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
             item { SectionLabel("AI".t) }
             item {
                 ToggleRow(
-                    "AI answers & summaries".t, Prefs.aiSummary == 1, 0, 3,
+                    "AI answers & summaries".t, Prefs.aiSummary == 1, 0, if (Prefs.aiSummary == 1) 3 else 1,
                     "Sends a page's text to your AI provider when you tap Summarize or Browse for me. Off: summaries are made on your device. Never used in private tabs.".t,
                 ) { Prefs.aiSummary = if (it) 1 else 2 }
             }
-            item {
+            if (Prefs.aiSummary == 1) item {
                 val p = dev.vis.ark.browser.Ai.provider
                 ClickRow("AI provider".t, if (p.id == "pollinations") "Free, no account · Pollinations".t else "${p.name} · ${dev.vis.ark.browser.Ai.model}" + if (!dev.vis.ark.browser.Ai.ready()) " · needs setup".t else "", 1, 3) { onOpen(Screen.Ai) }
             }
-            item { ToggleRow("Browse for me".t, Prefs.browseForMe, 2, 3, "A button in search that reads the top results and answers with sources".t) { Prefs.browseForMe = it } }
+            if (Prefs.aiSummary == 1) item { ToggleRow("Browse for me".t, Prefs.browseForMe, 2, 3, "A button in search that reads the top results and answers with sources".t) { Prefs.browseForMe = it } }
 
             item { SectionLabel("Privacy & security".t) }
-            item { ChoiceGroup("Tracking protection".t, listOf("Off".t, "Standard".t, "Strict".t), Prefs.etp, index = 0, count = 6) { Prefs.etp = it; apply() } }
-            item { ToggleRow("HTTPS-only mode".t, Prefs.httpsOnly, 1, 6, "Upgrade every connection to HTTPS".t) { Prefs.httpsOnly = it; apply() } }
-            item { ToggleRow("Global Privacy Control".t, Prefs.gpc, 2, 6, "Tell sites not to sell or share your data".t) { Prefs.gpc = it; apply() } }
-            item { ToggleRow("Safe Browsing".t, Prefs.safeBrowsing, 3, 6, "Warn about phishing and malware".t) { Prefs.safeBrowsing = it; apply() } }
-            item { ClickRow("Secure DNS (DNS over HTTPS)".t, Engine.dohName(), 4, 6) { dohDialog = true } }
-            item { ClickRow("Clear browsing data".t, "History, cookies, cache, permissions".t, 5, 6) { clearDialog = true } }
+            item { ChoiceGroup("Tracking protection".t, listOf("Off".t, "Standard".t, "Strict".t), Prefs.etp, index = 0, count = 7) { Prefs.etp = it; apply() } }
+            item { ToggleRow("HTTPS-only mode".t, Prefs.httpsOnly, 1, 7, "Upgrade every connection to HTTPS".t) { Prefs.httpsOnly = it; apply() } }
+            item { ToggleRow("Global Privacy Control".t, Prefs.gpc, 2, 7, "Tell sites not to sell or share your data".t) { Prefs.gpc = it; apply() } }
+            item { ToggleRow("Safe Browsing".t, Prefs.safeBrowsing, 3, 7, "Warn about phishing and malware".t) { Prefs.safeBrowsing = it; apply() } }
+            item { ClickRow("Secure DNS (DNS over HTTPS)".t, Engine.dohName(), 4, 7) { dohDialog = true } }
+            item { ClickRow("Clear browsing data".t, "History, cookies, cache, permissions".t, 5, 7) { clearDialog = true } }
+            item { ToggleRow("Screenshot restriction".t, Prefs.noScreenshots, 6, 7, "Blocks screenshots and screen recording, and shows a blank screen when sharing".t) { Prefs.noScreenshots = it; activity.applyRecentsPrivacy() } }
 
             item { SectionLabel("Forget & lock".t) }
             val fireRows = if (Prefs.forget) 5 else 2
+            val lockRows = if (Prefs.appLock) 1 else 0
             item {
                 ToggleRow(
                     "Forget everything when closed".t, Prefs.forget, 0, fireRows,
@@ -315,11 +321,13 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
             }
             item {
                 ToggleRow(
-                    "App lock".t, Prefs.appLock, fireRows - 1, fireRows,
+                    "App lock".t, Prefs.appLock, fireRows - 1, fireRows + lockRows,
                     "Fingerprint, face or your screen lock to open Ark. Hides Ark's preview in Recents on Android 13+.".t,
                 ) { on ->
                     if (!on) {
-                        Prefs.appLock = false; activity.applyRecentsPrivacy()
+                        // Turning the lock off asks first, so someone holding an unlocked phone can't.
+                        if (!activity.canAuthenticate()) { Prefs.appLock = false; activity.applyRecentsPrivacy() }
+                        else activity.authenticate("Turn off app lock".t, "Confirm it's you".t) { ok -> if (ok) { Prefs.appLock = false; activity.applyRecentsPrivacy() } }
                     } else if (!activity.canAuthenticate()) {
                         Browser.host?.snack("Set up a screen lock or fingerprint in Android settings first".t, "Settings".t) {
                             runCatching { activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)) }
@@ -328,6 +336,10 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
                         if (ok) { Prefs.appLock = true; activity.applyRecentsPrivacy() }
                     }
                 }
+            }
+
+            if (Prefs.appLock) item {
+                ChoiceGroup("Lock after leaving Ark".t, listOf("Right away".t, "1 min".t, "5 min".t, "15 min".t, "30 min".t), Prefs.lockAfter, index = fireRows, count = fireRows + 1) { Prefs.lockAfter = it }
             }
 
             item { SectionLabel("Tabs & speed".t) }
@@ -1475,6 +1487,14 @@ fun ExtensionsScreen(onBack: () -> Unit) {
                         }.heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) { Text("Run in private tabs".t, Modifier.weight(1f)); Switch(md.allowedInPrivateBrowsing, null) }
+                    val shown = e.id !in Prefs.menuHidden.split(',')
+                    Row(
+                        Modifier.fillMaxWidth().clip(CircleShape).toggleable(shown, role = androidx.compose.ui.semantics.Role.Switch) { on ->
+                            val ids = Prefs.menuHidden.split(',').filter { it.isNotBlank() && it != e.id }
+                            Prefs.menuHidden = (if (on) ids else ids + e.id).joinToString(",")
+                        }.heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) { Text("Show in menu".t, Modifier.weight(1f)); Switch(shown, null) }
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
                         // The add-on's own panel: what its toolbar button opens in a desktop browser.
                         dev.vis.ark.browser.AddonActions.buttonOf(e, Browser.current)?.takeIf { it.action.enabled != false }?.let { b ->

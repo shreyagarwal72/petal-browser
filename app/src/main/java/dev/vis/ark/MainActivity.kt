@@ -39,6 +39,7 @@ import java.io.File
 
 class MainActivity : ComponentActivity(), Host {
     companion object {
+        private val LOCK_DELAYS = longArrayOf(0, 60_000, 300_000, 900_000, 1_800_000)
         const val ACTION_WEB_NOTIFICATION = "dev.vis.ark.WEB_NOTIFICATION"
         var snack by mutableStateOf<Snack?>(null)
         /** Text to pre-fill into a freshly opened search sheet (from share / process text). */
@@ -238,6 +239,10 @@ class MainActivity : ComponentActivity(), Host {
     override fun onStart() {
         super.onStart()
         Browser.onForeground()
+        // The app lock can wait a while after Ark is left before it asks again.
+        if (!locked && leftAt > 0 && Prefs.appLock && !Profiles.current.locked &&
+            android.os.SystemClock.elapsedRealtime() - leftAt >= LOCK_DELAYS[Prefs.lockAfter.coerceIn(0, 4)]) locked = true
+        leftAt = 0
         if (locked && !authInFlight) window.decorView.post { if (locked && !isFinishing) unlock() }
     }
 
@@ -250,14 +255,22 @@ class MainActivity : ComponentActivity(), Host {
             Browser.onBackground(keepActive = ownSheetOpen || authInFlight || inPip)
             dev.vis.ark.data.SessionStore.flush()
         }
-        if (wantsLock() && !authInFlight && !ownSheetOpen && !isChangingConfigurations) locked = true
+        if (wantsLock() && !authInFlight && !ownSheetOpen && !isChangingConfigurations) {
+            val wait = Prefs.appLock && !Profiles.current.locked && Prefs.lockAfter in 1..4
+            if (wait) leftAt = android.os.SystemClock.elapsedRealtime() else locked = true
+        }
     }
+
+    private var leftAt = 0L
 
     /** Leaving Ark covers it: the app lock is on, or the profile in use has its own lock. */
     private fun wantsLock() = Prefs.appLock || Profiles.current.locked
 
     /** With the app lock on, or in a locked profile, Android 13+ shows a blank card for Ark in Recents. */
     fun applyRecentsPrivacy() {
+        // The screenshot restriction also blanks recordings, screen sharing and the Recents card.
+        if (Prefs.noScreenshots) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!wantsLock())
     }
 

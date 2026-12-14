@@ -888,5 +888,15 @@
 "Update failed (%s)": "Помилка оновлення (%s)",
   "Desktop": "ПК-версія",
   "Quick tile": "Швидка плитка",
-  "Two rows of tiles": "Два ряди плиток"
+  "Two rows of tiles": "Два ряди плиток",
+  "Auto-open keyboard": "Автоматично відкривати клавіатуру",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "Під час запуску Ark відкриває пошук і клавіатуру. Вимкнено: відкривається лише застосунок, а для пошуку потрібно торкнутися +.",
+  "Screenshot restriction": "Заборона знімків екрана",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "Блокує знімки та запис екрана, а під час показу екрана виводить порожній екран",
+  "Turn off app lock": "Вимкнути блокування застосунку",
+  "Lock after leaving Ark": "Блокувати після виходу з Ark",
+  "Right away": "Одразу",
+  "Show in menu": "Показувати в меню",
+  "1 min": "1 хв",
+  "15 min": "15 хв"
 }

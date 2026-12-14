@@ -888,5 +888,15 @@
 "Update failed (%s)": "Update fehlgeschlagen (%s)",
   "Desktop": "Desktop",
   "Quick tile": "Schnellzugriff",
-  "Two rows of tiles": "Zwei Reihen"
+  "Two rows of tiles": "Zwei Reihen",
+  "Auto-open keyboard": "Tastatur automatisch öffnen",
+  "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.": "Öffnet beim Start von Ark die Suche und die Tastatur. Aus: Die App öffnet sich nur, zum Suchen tippst du auf +.",
+  "Screenshot restriction": "Screenshot-Sperre",
+  "Blocks screenshots and screen recording, and shows a blank screen when sharing": "Blockiert Screenshots und Bildschirmaufnahmen und zeigt beim Teilen einen leeren Bildschirm",
+  "Turn off app lock": "App-Sperre ausschalten",
+  "Lock after leaving Ark": "Sperren nach Verlassen von Ark",
+  "Right away": "Sofort",
+  "Show in menu": "Im Menü anzeigen",
+  "1 min": "1 Min.",
+  "15 min": "15 Min."
 }
