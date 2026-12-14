@@ -874,7 +874,7 @@
 "Check for updates automatically": "Automatisch controleren op updates",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "Eén keer per dag, via GitHub-releases. Je krijgt een melding wanneer een nieuwe versie uit is.",
 "Allow notifications to hear about updates": "Sta meldingen toe om op de hoogte te blijven van updates",
-"Couldn't reach GitHub (%s)": "Kan GitHub niet bereiken (%s)",
+"Couldn't reach GitHub. Check your connection.": "Kan GitHub niet bereiken. Controleer je verbinding.",
 "Allow Ark to install apps, then tap Update again.": "Sta Ark toe apps te installeren en tik daarna opnieuw op Bijwerken.",
 "Update failed: %s": "Bijwerken mislukt: %s",
 "download incomplete": "download onvolledig",

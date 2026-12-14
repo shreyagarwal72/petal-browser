@@ -874,7 +874,7 @@
 "Check for updates automatically": "Перевіряти оновлення автоматично",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "Раз на день, із випусків GitHub. Ви отримаєте сповіщення, коли вийде нова версія.",
 "Allow notifications to hear about updates": "Дозвольте сповіщення, щоб дізнаватися про оновлення",
-"Couldn't reach GitHub (%s)": "Не вдалося підключитися до GitHub (%s)",
+"Couldn't reach GitHub. Check your connection.": "Не вдалося підключитися до GitHub. Перевірте з'єднання.",
 "Allow Ark to install apps, then tap Update again.": "Дозвольте Ark встановлювати застосунки, а потім знову торкніться «Оновити».",
 "Update failed: %s": "Помилка оновлення: %s",
 "download incomplete": "завантаження неповне",

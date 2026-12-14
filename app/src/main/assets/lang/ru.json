@@ -874,7 +874,7 @@
 "Check for updates automatically": "Проверять обновления автоматически",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "Раз в день, по релизам на GitHub. Вы получите уведомление, когда выйдет новая версия.",
 "Allow notifications to hear about updates": "Разрешите уведомления, чтобы узнавать об обновлениях",
-"Couldn't reach GitHub (%s)": "Не удалось подключиться к GitHub (%s)",
+"Couldn't reach GitHub. Check your connection.": "Не удалось подключиться к GitHub. Проверьте подключение.",
 "Allow Ark to install apps, then tap Update again.": "Разрешите Ark установку приложений и снова нажмите «Обновить».",
 "Update failed: %s": "Ошибка обновления: %s",
 "download incomplete": "загрузка не завершена",

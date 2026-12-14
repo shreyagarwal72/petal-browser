@@ -874,7 +874,7 @@
 "Check for updates automatically": "アップデートを自動的に確認",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "1 日 1 回、GitHub のリリースから確認します。新しいバージョンが公開されると通知されます。",
 "Allow notifications to hear about updates": "アップデートの通知を受け取るには、通知を許可してください",
-"Couldn't reach GitHub (%s)": "GitHub に接続できませんでした (%s)",
+"Couldn't reach GitHub. Check your connection.": "GitHub に接続できませんでした。接続を確認してください。",
 "Allow Ark to install apps, then tap Update again.": "Ark のアプリインストールを許可してから、もう一度「更新」をタップしてください。",
 "Update failed: %s": "アップデートに失敗しました: %s",
 "download incomplete": "ダウンロードが完了していません",

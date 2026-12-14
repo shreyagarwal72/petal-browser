@@ -874,7 +874,7 @@
 "Check for updates automatically": "Sprawdzaj aktualizacje automatycznie",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "Raz dziennie, z wydań na GitHub. Dostajesz powiadomienie, gdy pojawi się nowa wersja.",
 "Allow notifications to hear about updates": "Zezwól na powiadomienia, aby dowiadywać się o aktualizacjach",
-"Couldn't reach GitHub (%s)": "Nie udało się połączyć z GitHub (%s)",
+"Couldn't reach GitHub. Check your connection.": "Nie udało się połączyć z GitHub. Sprawdź połączenie.",
 "Allow Ark to install apps, then tap Update again.": "Zezwól Ark na instalowanie aplikacji, a następnie ponownie dotknij Aktualizuj.",
 "Update failed: %s": "Aktualizacja nie powiodła się: %s",
 "download incomplete": "pobieranie niekompletne",

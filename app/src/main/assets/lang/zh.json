@@ -874,7 +874,7 @@
 "Check for updates automatically": "自动检查更新",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "每天一次，来自 GitHub 发布页。有新版本时你会收到通知。",
 "Allow notifications to hear about updates": "允许通知以获取更新提醒",
-"Couldn't reach GitHub (%s)": "无法连接 GitHub（%s）",
+"Couldn't reach GitHub. Check your connection.": "无法连接 GitHub。请检查网络连接。",
 "Allow Ark to install apps, then tap Update again.": "允许 Ark 安装应用，然后再次点按“更新”。",
 "Update failed: %s": "更新失败：%s",
 "download incomplete": "下载不完整",

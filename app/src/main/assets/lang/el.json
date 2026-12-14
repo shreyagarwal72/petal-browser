@@ -874,7 +874,7 @@
 "Check for updates automatically": "Αυτόματος έλεγχος για ενημερώσεις",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "Μία φορά την ημέρα, από τις κυκλοφορίες του GitHub. Λαμβάνετε ειδοποίηση όταν κυκλοφορεί νέα έκδοση.",
 "Allow notifications to hear about updates": "Επιτρέψτε τις ειδοποιήσεις για να μαθαίνετε για ενημερώσεις",
-"Couldn't reach GitHub (%s)": "Δεν ήταν δυνατή η σύνδεση με το GitHub (%s)",
+"Couldn't reach GitHub. Check your connection.": "Δεν ήταν δυνατή η σύνδεση με το GitHub. Ελέγξτε τη σύνδεσή σας.",
 "Allow Ark to install apps, then tap Update again.": "Επιτρέψτε στο Ark να εγκαθιστά εφαρμογές και πατήστε ξανά Ενημέρωση.",
 "Update failed: %s": "Η ενημέρωση απέτυχε: %s",
 "download incomplete": "ατελής λήψη",

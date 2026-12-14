@@ -147,11 +147,12 @@ object Prefs {
     var askedNotifications by Pref("askedNotifications", false)
     var autoUpdate by Pref("autoUpdate", true)
     var updateLastCheck by Pref("updateLastCheck", "0")
+    var updateLastFailure by Pref("updateLastFailure", "0")
 
     /** Every setting with its type, for the encrypted backup. Secrets and bookkeeping stay on this phone. */
     fun exportAll(): JSONObject {
         val o = JSONObject()
-        val skip = setOf("geckoPrefsApplied", "updateLastCheck", "adBlockChecked", "downloadsActive", "downloads", "askedNotifications", "tabs")
+        val skip = setOf("geckoPrefsApplied", "updateLastCheck", "updateLastFailure", "adBlockChecked", "downloadsActive", "downloads", "askedNotifications", "tabs")
         sp.all.forEach { (k, v) ->
             if (k in skip || k.startsWith("secret.")) return@forEach
             val t = when (v) { is Boolean -> "b"; is Int -> "i"; is Long -> "l"; is Float -> "f"; is String -> "s"; else -> return@forEach }

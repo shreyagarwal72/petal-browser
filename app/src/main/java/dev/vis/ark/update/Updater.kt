@@ -35,7 +35,11 @@ enum class UpdateState { IDLE, CHECKING, UP_TO_DATE, AVAILABLE, DOWNLOADING, INS
 /** Checks GitHub releases for a newer version and installs it with the system package installer. */
 object Updater {
     private const val API = "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest"
+    private const val RELEASES = "https://github.com/${BuildConfig.UPDATE_REPO}/releases"
+    const val LATEST_PAGE = "$RELEASES/latest"
+    private val stableTag = Regex("""v[0-9]+\.[0-9]+\.[0-9]+""")
     private const val CHECK_INTERVAL = 24 * 60 * 60 * 1000L
+    private const val RETRY_INTERVAL = 15 * 60 * 1000L
     private const val CHANNEL = "updates"
     const val ACTION_SHOW = "dev.vis.ark.SHOW_UPDATE"
 
@@ -56,12 +60,19 @@ object Updater {
 
     val currentVersion: String get() = BuildConfig.VERSION_NAME
 
-    /** Background check, at most once a day. Posts a notification when an update is found. */
+    /** Check daily on launch, with a shorter wait after network failures. */
     fun checkIfDue() {
         if (!Prefs.autoUpdate) return
-        val last = Prefs.updateLastCheck.toLongOrNull() ?: 0L
-        if (System.currentTimeMillis() - last < CHECK_INTERVAL) return
+        val success = Prefs.updateLastCheck.toLongOrNull() ?: 0L
+        val failure = Prefs.updateLastFailure.toLongOrNull() ?: 0L
+        if (!isDue(System.currentTimeMillis(), success, failure)) return
         check(notify = true)
+    }
+
+    internal fun isDue(now: Long, success: Long, failure: Long): Boolean {
+        val elapsed = now - maxOf(success, failure)
+        val interval = if (failure > success) RETRY_INTERVAL else CHECK_INTERVAL
+        return (success == 0L && failure == 0L) || elapsed < 0 || elapsed >= interval
     }
 
     fun check(notify: Boolean = false) {
@@ -70,36 +81,53 @@ object Updater {
         message.value = ""
         scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { fetchLatest() } }
-            Prefs.updateLastCheck = System.currentTimeMillis().toString()
             r.onSuccess { rel ->
+                Prefs.updateLastCheck = System.currentTimeMillis().toString()
+                Prefs.updateLastFailure = "0"
                 latest.value = rel
-                if (rel != null && isNewer(rel.version, currentVersion)) {
+                if (isNewer(rel.version, currentVersion)) {
                     state.value = UpdateState.AVAILABLE
                     if (notify) notifyAvailable(rel)
                 } else state.value = UpdateState.UP_TO_DATE
             }.onFailure {
-                message.value = "Couldn't reach GitHub (%s)".t(it.message ?: it.javaClass.simpleName)
+                Prefs.updateLastFailure = System.currentTimeMillis().toString()
+                message.value = "Couldn't reach GitHub. Check your connection.".t
                 state.value = UpdateState.ERROR
             }
         }
     }
 
-    private fun fetchLatest(): Release? {
-        val conn = (URL(API).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000; readTimeout = 15_000
-            setRequestProperty("Accept", "application/vnd.github+json")
+    internal fun fetchLatest(
+        api: () -> Release = ::fetchFromApi,
+        web: () -> Release = ::fetchFromWeb,
+    ): Release = try {
+        api()
+    } catch (_: Exception) {
+        web()
+    }
+
+    private fun connection(url: String) =
+        (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8_000
+            readTimeout = 10_000
+            instanceFollowRedirects = false
             setRequestProperty("User-Agent", "Ark/$currentVersion")
         }
+
+    private fun fetchFromApi(): Release {
+        val conn = connection(API)
         try {
-            if (conn.responseCode == 404) return null
+            conn.setRequestProperty("Accept", "application/vnd.github+json")
             if (conn.responseCode != 200) error("HTTP ${conn.responseCode}")
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            val tag = json.getString("tag_name")
+            require(stableTag.matches(tag))
             val assets = json.getJSONArray("assets")
             val apks = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .filter { it.getString("name").endsWith(".apk") }
-            val asset = pickAsset(apks) ?: return null
+            val asset = pickAsset(apks) ?: error("No compatible APK")
             return Release(
-                version = json.getString("tag_name").removePrefix("v"),
+                version = tag.removePrefix("v"),
                 notes = json.optString("body", ""),
                 apkUrl = asset.getString("browser_download_url"),
                 apkSize = asset.optLong("size", 0L),
@@ -110,6 +138,44 @@ object Updater {
         }
     }
 
+    // The public site redirects directly to the stable tag, even when api.github.com is unavailable.
+    private fun fetchFromWeb(): Release {
+        val conn = connection(LATEST_PAGE)
+        val release = try {
+            conn.requestMethod = "HEAD"
+            check(conn.responseCode in setOf(301, 302, 303, 307, 308))
+            releaseFromRedirect(checkNotNull(conn.getHeaderField("Location")), Build.SUPPORTED_ABIS)
+        } finally {
+            conn.disconnect()
+        }
+        if (!isNewer(release.version, currentVersion)) return release
+
+        // A tag can exist before all APKs have been uploaded. Don't offer a missing build.
+        val asset = connection(release.apkUrl)
+        try {
+            asset.requestMethod = "HEAD"
+            check(asset.responseCode in setOf(200, 302, 303, 307, 308))
+            return release
+        } finally {
+            asset.disconnect()
+        }
+    }
+
+    internal fun releaseFromRedirect(location: String, abis: Array<String>): Release {
+        val page = URL(URL(LATEST_PAGE), location).toExternalForm()
+        val tag = page.removePrefix("$RELEASES/tag/")
+        require(stableTag.matches(tag))
+        val name = abis.firstNotNullOfOrNull(::apkName) ?: error("No compatible APK")
+        // Pin the download to the version shown, even if another release ships before installation.
+        return Release(tag.removePrefix("v"), "", "$RELEASES/download/$tag/$name", 0L, page)
+    }
+
+    private fun apkName(abi: String): String? = when (abi) {
+        "arm64-v8a" -> "Ark.apk"
+        "armeabi-v7a", "x86_64" -> "Ark-$abi.apk"
+        else -> null
+    }
+
     /**
      * The APK built for this device's CPU. Releases ship Ark.apk (arm64), Ark-armeabi-v7a.apk (32-bit ARM) and Ark-x86_64.apk;
      * Ark-<abi>.apk is also recognised in case more builds are added later.
@@ -117,11 +183,8 @@ object Updater {
     private fun pickAsset(apks: List<JSONObject>): JSONObject? {
         fun named(n: String) = apks.firstOrNull { it.getString("name") == n }
         for (abi in Build.SUPPORTED_ABIS) {
-            named("Ark-$abi.apk")?.let { return it }
-            when (abi) {
-                "arm64-v8a" -> named("Ark.apk")?.let { return it }
-                "x86_64" -> named("Ark-x86_64.apk")?.let { return it }
-            }
+            named(apkName(abi) ?: "Ark-$abi.apk")?.let { return it }
+            if (abi == "arm64-v8a") named("Ark-$abi.apk")?.let { return it }
         }
         return null
     }

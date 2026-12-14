@@ -874,7 +874,7 @@
 "Check for updates automatically": "Kontrolovat aktualizace automaticky",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "Jednou denně, z vydání na GitHubu. Když vyjde nová verze, dostanete oznámení.",
 "Allow notifications to hear about updates": "Povolte oznámení, abyste se o aktualizacích dozvěděli",
-"Couldn't reach GitHub (%s)": "Nelze se spojit s GitHubem (%s)",
+"Couldn't reach GitHub. Check your connection.": "Nelze se připojit k GitHub. Zkontrolujte připojení.",
 "Allow Ark to install apps, then tap Update again.": "Povolte Arku instalovat aplikace a pak znovu klepněte na Aktualizovat.",
 "Update failed: %s": "Aktualizace selhala: %s",
 "download incomplete": "stahování nebylo dokončeno",

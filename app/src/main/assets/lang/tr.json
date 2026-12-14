@@ -874,7 +874,7 @@
 "Check for updates automatically": "Güncellemeleri otomatik denetle",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "Günde bir kez, GitHub sürümlerinden. Yeni bir sürüm çıktığında bildirim alırsın.",
 "Allow notifications to hear about updates": "Güncellemeleri öğrenmek için bildirimlere izin ver",
-"Couldn't reach GitHub (%s)": "GitHub'a ulaşılamadı (%s)",
+"Couldn't reach GitHub. Check your connection.": "GitHub'a ulaşılamadı. Bağlantını kontrol et.",
 "Allow Ark to install apps, then tap Update again.": "Ark'ın uygulama yüklemesine izin ver, sonra tekrar Güncelle'ye dokun.",
 "Update failed: %s": "Güncelleme başarısız: %s",
 "download incomplete": "indirme eksik",

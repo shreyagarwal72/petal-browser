@@ -874,7 +874,7 @@
 "Check for updates automatically": "Sök efter uppdateringar automatiskt",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "En gång om dagen, från GitHub-utgåvor. Du får en avisering när en ny version finns.",
 "Allow notifications to hear about updates": "Tillåt aviseringar för att få veta om uppdateringar",
-"Couldn't reach GitHub (%s)": "Det gick inte att nå GitHub (%s)",
+"Couldn't reach GitHub. Check your connection.": "Det gick inte att nå GitHub. Kontrollera din anslutning.",
 "Allow Ark to install apps, then tap Update again.": "Tillåt Ark att installera appar och tryck sedan på Uppdatera igen.",
 "Update failed: %s": "Uppdateringen misslyckades: %s",
 "download incomplete": "nedladdningen är ofullständig",

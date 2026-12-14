@@ -138,6 +138,7 @@ fun UpdateSection(onOpenPage: (String) -> Unit) {
                 UpdateAction(onOpenPage)
             } else if (state == UpdateState.ERROR && Updater.message.value.isNotEmpty()) {
                 Text(Updater.message.value, style = MaterialTheme.typography.bodySmall, color = cs.error)
+                TextButton(onClick = { onOpenPage(Updater.LATEST_PAGE) }) { Text("GitHub Releases") }
             }
         }
     }

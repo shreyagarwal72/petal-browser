@@ -874,7 +874,7 @@
 "Check for updates automatically": "자동으로 업데이트 확인",
 "Once a day, from GitHub releases. You get a notification when a new version is out.": "하루에 한 번 GitHub 릴리스에서 확인해요. 새 버전이 나오면 알려 드려요.",
 "Allow notifications to hear about updates": "업데이트 소식을 들으려면 알림을 허용하세요",
-"Couldn't reach GitHub (%s)": "GitHub에 연결하지 못했어요 (%s)",
+"Couldn't reach GitHub. Check your connection.": "GitHub에 연결하지 못했어요. 연결을 확인하세요.",
 "Allow Ark to install apps, then tap Update again.": "Ark가 앱을 설치하도록 허용한 다음 업데이트를 다시 탭하세요.",
 "Update failed: %s": "업데이트 실패: %s",
 "download incomplete": "다운로드가 완료되지 않음",
