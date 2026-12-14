@@ -107,14 +107,45 @@ fun FullScreen(title: String, onBack: () -> Unit, actions: @Composable () -> Uni
     }
 }
 
+/** A dialog's content as a full page: back arrow, big title, the content, and the buttons at the bottom. */
+@Composable
+internal fun PageDialog(
+    onDismissRequest: () -> Unit, title: @Composable () -> Unit, text: @Composable () -> Unit, confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null, icon: (@Composable () -> Unit)? = null,
+) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest,
+        androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding().navigationBarsPadding().imePadding()) {
+            Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onDismissRequest) { MIcon(Sym.ArrowBack, "Back".t) }
+                Spacer(Modifier.weight(1f))
+                icon?.invoke()
+            }
+            Box(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp)) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.displaySmall,
+                ) { title() }
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp)) { text() }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
+                dismissButton?.invoke(); Spacer(Modifier.width(8.dp)); confirmButton()
+            }
+        }
+    }
+}
+
 // ======================================================================= Settings
+
+/** Where Settings was scrolled to, so coming back from AI provider, passwords and the like lands in the same place. */
+private object SettingsScroll { var index = 0; var offset = 0; var leaving = false }
 
 @Composable
 fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) -> Unit) {
     var engineDialog by remember { mutableStateOf(false) }
     var langDialog by remember { mutableStateOf(false) }
     var dohDialog by remember { mutableStateOf(false) }
-    var clearDialog by remember { mutableStateOf(false) }
     var fireOnDialog by remember { mutableStateOf(false) }
     var fireproofDialog by remember { mutableStateOf(false) }
     var burnDialog by remember { mutableStateOf(false) }
@@ -125,8 +156,10 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
     fun apply() = Engine.applySettings()
     LaunchedEffect(Unit) { Engine.refreshExtensions() }
 
-    FullScreen("Settings".t, onBack) {
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 48.dp), modifier = Modifier.navigationBarsPadding()) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState(SettingsScroll.index, SettingsScroll.offset)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (SettingsScroll.leaving) { SettingsScroll.index = 0; SettingsScroll.offset = 0; SettingsScroll.leaving = false } else { SettingsScroll.index = listState.firstVisibleItemIndex; SettingsScroll.offset = listState.firstVisibleItemScrollOffset } } }
+    FullScreen("Settings".t, { SettingsScroll.leaving = true; onBack() }) {
+        LazyColumn(state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 48.dp), modifier = Modifier.navigationBarsPadding()) {
             if (updatePending()) {
                 item { UpdateCard(onOpenPage = { Browser.open(it, inNewTab = true); onBack() }) }
                 item { Spacer(Modifier.height(12.dp)) }
@@ -238,6 +271,9 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
             if (Prefs.homeMode == 2) item {
                 TextRow("Homepage address".t, Prefs.homeUrl, "e.g. duckduckgo.com".t, 1, 2) { Prefs.homeUrl = it }
             }
+            if (Prefs.homeMode == 1) item {
+                ChoiceGroup("Logo".t, listOf("Ark Fling".t, "Ark Spin".t), Prefs.blankLogo, index = 0, count = 1) { Prefs.blankLogo = it }
+            }
             item {
                 Text(
                     when (Prefs.homeMode) {
@@ -294,13 +330,12 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
             if (Prefs.aiSummary == 1) item { ToggleRow("Browse for me".t, Prefs.browseForMe, 2, 3, "A button in search that reads the top results and answers with sources".t) { Prefs.browseForMe = it } }
 
             item { SectionLabel("Privacy & security".t) }
-            item { ChoiceGroup("Tracking protection".t, listOf("Off".t, "Standard".t, "Strict".t), Prefs.etp, index = 0, count = 7) { Prefs.etp = it; apply() } }
-            item { ToggleRow("HTTPS-only mode".t, Prefs.httpsOnly, 1, 7, "Upgrade every connection to HTTPS".t) { Prefs.httpsOnly = it; apply() } }
-            item { ToggleRow("Global Privacy Control".t, Prefs.gpc, 2, 7, "Tell sites not to sell or share your data".t) { Prefs.gpc = it; apply() } }
-            item { ToggleRow("Safe Browsing".t, Prefs.safeBrowsing, 3, 7, "Warn about phishing and malware".t) { Prefs.safeBrowsing = it; apply() } }
-            item { ClickRow("Secure DNS (DNS over HTTPS)".t, Engine.dohName(), 4, 7) { dohDialog = true } }
-            item { ClickRow("Clear browsing data".t, "History, cookies, cache, permissions".t, 5, 7) { clearDialog = true } }
-            item { ToggleRow("Screenshot restriction".t, Prefs.noScreenshots, 6, 7, "Blocks screenshots and screen recording, and shows a blank screen when sharing".t) { Prefs.noScreenshots = it; activity.applyRecentsPrivacy() } }
+            item { ChoiceGroup("Tracking protection".t, listOf("Off".t, "Standard".t, "Strict".t), Prefs.etp, index = 0, count = 6) { Prefs.etp = it; apply() } }
+            item { ToggleRow("HTTPS-only mode".t, Prefs.httpsOnly, 1, 6, "Upgrade every connection to HTTPS".t) { Prefs.httpsOnly = it; apply() } }
+            item { ToggleRow("Global Privacy Control".t, Prefs.gpc, 2, 6, "Tell sites not to sell or share your data".t) { Prefs.gpc = it; apply() } }
+            item { ToggleRow("Safe Browsing".t, Prefs.safeBrowsing, 3, 6, "Warn about phishing and malware".t) { Prefs.safeBrowsing = it; apply() } }
+            item { ClickRow("Secure DNS (DNS over HTTPS)".t, Engine.dohName(), 4, 6) { dohDialog = true } }
+            item { ToggleRow("Screenshot restriction".t, Prefs.noScreenshots, 5, 6, "Blocks screenshots and screen recording, and shows a blank screen when sharing".t) { Prefs.noScreenshots = it; activity.applyRecentsPrivacy() } }
 
             item { SectionLabel("Forget & lock".t) }
             val fireRows = if (Prefs.forget) 5 else 2
@@ -450,22 +485,38 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
         confirmButton = { TextButton({ langDialog = false }) { Text("Done".t) } },
     )
 
-    if (engineDialog) AlertDialog(
+    if (engineDialog) PageDialog(
         onDismissRequest = { engineDialog = false },
         title = { Text("Search engine".t) },
         text = {
-            Column {
+            var custom by remember { mutableStateOf(Prefs.customEngine) }
+            val customOk = custom.startsWith("http") && "%s" in custom
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 Search.engines.forEach { e ->
-                    Row(Modifier.fillMaxWidth().clip(CircleShape).selectable(selected = Prefs.searchEngine == e.id, role = androidx.compose.ui.semantics.Role.RadioButton) { Prefs.searchEngine = e.id; engineDialog = false }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(Prefs.searchEngine == e.id, null); Spacer(Modifier.width(10.dp)); Text(e.name)
+                    val host = android.net.Uri.parse(e.template).host ?: ""
+                    Row(Modifier.fillMaxWidth().clip(CircleShape).selectable(selected = Prefs.searchEngine == e.id, role = androidx.compose.ui.semantics.Role.RadioButton) { Prefs.searchEngine = e.id }.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(Prefs.searchEngine == e.id, null); Spacer(Modifier.width(10.dp))
+                        Favicon(dev.vis.ark.net.Net.faviconFor(host), host, 36.dp, shape = CircleShape)
+                        Spacer(Modifier.width(14.dp)); Text(e.name, style = MaterialTheme.typography.titleMedium)
                     }
                 }
+                Row(Modifier.fillMaxWidth().clip(CircleShape).selectable(selected = Prefs.searchEngine == "custom", enabled = customOk, role = androidx.compose.ui.semantics.Role.RadioButton) { Prefs.searchEngine = "custom" }.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(Prefs.searchEngine == "custom", null, enabled = customOk); Spacer(Modifier.width(10.dp))
+                    Box(Modifier.size(36.dp).clip(CircleShape).background(cs.secondaryContainer), contentAlignment = Alignment.Center) { MIcon(Sym.Add, null, Modifier.size(20.dp), tint = cs.onSecondaryContainer) }
+                    Spacer(Modifier.width(14.dp)); Text("Custom search engine".t, style = MaterialTheme.typography.titleMedium)
+                }
+                androidx.compose.material3.OutlinedTextField(
+                    custom, { custom = it.trim(); Prefs.customEngine = custom },
+                    label = { Text("Search address".t) }, placeholder = { Text("https://example.com/search?q=%s") }, singleLine = true,
+                    supportingText = { Text("Put %s where your search words go".t) }, isError = custom.isNotEmpty() && !customOk,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp),
+                )
             }
         },
         confirmButton = { TextButton({ engineDialog = false }) { Text("Done".t) } },
     )
 
-    if (dohDialog) AlertDialog(
+    if (dohDialog) PageDialog(
         onDismissRequest = { dohDialog = false },
         title = { Text("Secure DNS".t) },
         text = {
@@ -518,7 +569,6 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
         confirmButton = { TextButton({ appsDialog = false }) { Text("Done".t) } },
     )
     if (profilesDialog) ProfilesDialog(activity, onSwitched = onBack) { profilesDialog = false }
-    if (clearDialog) ClearDataDialog { clearDialog = false }
     if (fireOnDialog) FireOnDialog { fireOnDialog = false }
     if (fireproofDialog) FireproofDialog { fireproofDialog = false }
     if (burnDialog) AlertDialog(
@@ -551,7 +601,7 @@ private fun BackupDialog(activity: MainActivity, onDone: () -> Unit) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val saving = restoring == null
     val ok = if (saving) password.length >= 8 && password == again else password.isNotEmpty()
-    AlertDialog(
+    PageDialog(
         onDismissRequest = { if (!busy) onDone() },
         icon = { MIcon(Sym.Backup, null) },
         title = { Text(if (saving) "Encrypted backup".t else "Restore backup".t) },
@@ -677,7 +727,7 @@ private fun ProfilesDialog(activity: MainActivity, onSwitched: () -> Unit, onDon
     var editing by remember { mutableStateOf<dev.vis.ark.data.Profiles.Profile?>(null) }
     var adding by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<dev.vis.ark.data.Profiles.Profile?>(null) }
-    AlertDialog(
+    PageDialog(
         onDismissRequest = onDone,
         title = { Text("Profiles".t) },
         text = {
@@ -1151,7 +1201,7 @@ private fun FireproofDialog(onDone: () -> Unit) {
 private fun ClearDataDialog(onDone: () -> Unit) {
     val labels = listOf("Browsing history".t, "Cookies & site data".t, "Cached images and files".t, "Site permissions".t, "Download list".t, "Open tabs".t)
     val checked = remember { mutableStateListOf(true, true, true, false, false, false) }
-    AlertDialog(
+    PageDialog(
         onDismissRequest = onDone,
         title = { Text("Clear browsing data".t) },
         text = {
@@ -1248,7 +1298,12 @@ fun HistoryScreen(onBack: () -> Unit) {
         items = withContext(Dispatchers.IO) { if (query.isBlank()) HistoryStore.recent(500) else HistoryStore.search(query, 300) }
     }
     var confirm by remember { mutableStateOf(false) }
-    FullScreen("History".t, onBack, actions = { IconButton(onClick = { confirm = true }) { MIcon(Sym.DeleteSweep, "Clear history".t) } }) {
+    var clearData by remember { mutableStateOf(false) }
+    if (clearData) ClearDataDialog { clearData = false }
+    FullScreen("History".t, onBack, actions = {
+        TextButton(onClick = { clearData = true }) { Text("Clear browsing data".t) }
+        IconButton(onClick = { confirm = true }) { MIcon(Sym.DeleteSweep, "Clear history".t) }
+    }) {
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 40.dp), modifier = Modifier.navigationBarsPadding()) {
             item {
                 OutlinedTextField(

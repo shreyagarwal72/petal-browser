@@ -66,6 +66,7 @@ object Prefs {
     var lockAfter by Pref("lockAfter", 0)          // app lock delay: 0 right away, 1 one minute, 2 five, 3 fifteen, 4 thirty
     var noScreenshots by Pref("noScreenshots", false) // FLAG_SECURE: no screenshots, recordings or screen sharing
     var menuHidden by Pref("menuHidden", "")       // ids of add-ons kept out of the menu, comma separated
+    var customEngine by Pref("customEngine", "")   // address of the user's own search engine, with %s for the query
     var language by Pref("language", "")           // "" follows the phone; otherwise a code from Lang.NAMES
     var oled by Pref("oled", false)
     var dynamicColor by Pref("dynamicColor", true)
@@ -80,6 +81,7 @@ object Prefs {
     var suggestions by Pref("suggestions", true)
 
     // Home
+    var blankLogo by Pref("blankLogo", 0)          // the blank page's logo: 0 Ark Fling, 1 Ark Spin
     var homeMode by Pref("homeMode", 0)            // 0 Ark home, 1 blank (logo), 2 a page
     var homeUrl by Pref("homeUrl", "")
     var homeWeather by Pref("homeWeather", true)

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <group android:name="back" android:pivotX="54" android:pivotY="54" android:rotation="-14">
+                <path android:fillColor="#FF5DA2" android:fillAlpha="0.6"
+                    android:pathData="M38,34h30a8,8 0 0 1 8,8v24a8,8 0 0 1 -8,8h-30a8,8 0 0 1 -8,-8v-24a8,8 0 0 1 8,-8z" />
+            </group>
+            <group android:name="front" android:pivotX="54" android:pivotY="54" android:rotation="9">
+                <path android:fillColor="#FFD3E6"
+                    android:pathData="M42,38h28a8,8 0 0 1 8,8v22a8,8 0 0 1 -8,8h-28a8,8 0 0 1 -8,-8v-22a8,8 0 0 1 8,-8z" />
+                <path android:fillColor="#7A1F4C"
+                    android:pathData="M43,67 L54,47 L58,47 L69,67 L64.5,67 L56,51 L47.5,67 Z" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="back" android:animation="@animator/ark_splash_back" />
+    <target android:name="front" android:animation="@animator/ark_splash_front" />
+</animated-vector>

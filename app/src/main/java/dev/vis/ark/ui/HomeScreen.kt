@@ -506,7 +506,7 @@ fun homepageUrl(): String? =
 
 /** Arc-style empty new tab: just the app logo, which you can grab, throw and spin. Tap anywhere to search. */
 @Composable
-fun BlankHome(onSearch: () -> Unit) {
+fun BlankHome(spin: Boolean = false, onSearch: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     // Shaking the logo around would also flip the screen with auto-rotate: hold the current orientation
     // while this page is up, and hand it back to the system when leaving.
@@ -524,6 +524,6 @@ fun BlankHome(onSearch: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         // The adaptive-icon foreground (artwork in the middle of a 108dp canvas), as a throwable toy.
-        ThrowableLogo(onTap = onSearch)
+        if (spin) SpinLogo(onTap = onSearch) else ThrowableLogo(onTap = onSearch)
     }
 }

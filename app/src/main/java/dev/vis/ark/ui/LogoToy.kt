@@ -335,3 +335,75 @@ private class ToyHaptics(private val view: View) {
         )
     }
 }
+
+/**
+ * "Ark Spin": the logo stays in the middle like a fidget spinner. Drag around it to spin it, let go and it keeps
+ * turning on its momentum until friction stops it; it grows (with a bounce) while you hold it, and a quick tap
+ * opens search.
+ */
+@Composable
+fun BoxScope.SpinLogo(onTap: () -> Unit) {
+    val view = LocalView.current
+    var angle by remember { mutableFloatStateOf(0f) }
+    var spin by remember { mutableFloatStateOf(0f) } // degrees per second
+    var held by remember { mutableStateOf(false) }
+    var lastTick by remember { mutableFloatStateOf(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            val dt = ((now - last) / 1e9f).coerceAtMost(0.05f)
+            last = now
+            if (!held && spin != 0f) {
+                angle += spin * dt
+                spin *= exp(-0.7f * dt)
+                if (abs(spin) < 3f) spin = 0f
+                // A soft tick each time a blade passes (every 90 degrees) while it's spinning fast.
+                if (abs(spin) > 240f && floor(angle / 90f) != lastTick) { lastTick = floor(angle / 90f); view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+            }
+        }
+    }
+    val size by androidx.compose.animation.core.animateFloatAsState(
+        if (held) 1.35f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), label = "spinSize",
+    )
+    Image(
+        painterResource(dev.vis.ark.R.drawable.ic_launcher_fg), "Ark",
+        Modifier
+            .align(Alignment.Center)
+            .requiredSize(180.dp)
+            .graphicsLayer { rotationZ = angle; scaleX = size; scaleY = size }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    held = true
+                    spin = 0f
+                    val tracker = VelocityTracker()
+                    val centre = Offset(this.size.width / 2f, this.size.height / 2f)
+                    var prev = kotlin.math.atan2(down.position.y - centre.y, down.position.x - centre.x)
+                    var moved = 0f
+                    val t0 = down.uptimeMillis
+                    val track = ArrayList<Pair<Long, Float>>()
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val c = ev.changes.first()
+                        if (!c.pressed) break
+                        val a = kotlin.math.atan2(c.position.y - centre.y, c.position.x - centre.x)
+                        var d = (a - prev) * (180f / PI.toFloat())
+                        if (d > 180f) d -= 360f
+                        if (d < -180f) d += 360f
+                        prev = a
+                        angle += d; moved += abs(d)
+                        track.add(c.uptimeMillis to d)
+                        c.consume()
+                    }
+                    held = false
+                    val now = track.lastOrNull()?.first ?: t0
+                    val recent = track.filter { now - it.first <= 90 }
+                    val span = ((recent.lastOrNull()?.first ?: 0L) - (recent.firstOrNull()?.first ?: 0L)).coerceAtLeast(16L)
+                    spin = if (recent.size >= 2) recent.sumOf { it.second.toDouble() }.toFloat() / (span / 1000f) else 0f
+                    spin = spin.coerceIn(-3600f, 3600f)
+                    if (moved < 8f && now - t0 < 350) onTap()
+                }
+            },
+    )
+}

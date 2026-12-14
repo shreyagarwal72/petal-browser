@@ -35,6 +35,21 @@ object AiSummary {
         return parse(r.text, Ai.label(r.model))
     }
 
+    private val ASK = """
+        You answer follow-up questions about one web page for a mobile browser. Use the page text below; if the answer
+        isn't in it, say so instead of guessing. Be concise, reply in the language of the question, and use plain text
+        without markdown headings.
+    """.trimIndent()
+
+    /** One follow-up question; [history] is the chat so far (true = the user's message). */
+    suspend fun ask(title: String, url: String, text: String, history: List<Pair<Boolean, String>>, question: String): String {
+        val chat = history.joinToString("\n") { (mine, t) -> (if (mine) "User: " else "Assistant: ") + t }
+        val room = minOf(MAX_CHARS, Ai.promptChars - ASK.length - title.length - url.length - chat.length - question.length - 120).coerceAtLeast(1_000)
+        val page = text.replace(Regex("\n{3,}"), "\n\n").trim().take(room)
+        val prompt = "Title: $title\nURL: $url\n\nPage:\n$page\n\n" + (if (chat.isNotBlank()) "Conversation so far:\n$chat\n\n" else "") + "User: $question"
+        return Ai.chat(ASK, prompt, 1200).text.trim()
+    }
+
     /** Reads the model's JSON; falls back to treating "-" lines as points if it didn't follow the format. */
     internal fun parse(content: String, model: String): Result {
         val raw = content.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()

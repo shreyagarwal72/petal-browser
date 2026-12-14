@@ -4,6 +4,8 @@ package dev.vis.ark.ui
 
 import dev.vis.ark.t
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.TextButton
 import dev.vis.ark.data.Prefs
 import dev.vis.ark.browser.AiSummary
@@ -123,6 +125,27 @@ fun SummaryContent(tab: Tab) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val aiAllowed = !tab.private && Prefs.aiSummary == 1
+    // Follow-up chat: true = the user's message. Long-press one of yours to edit it and ask again.
+    val chat = remember(tab.id, tab.url) { androidx.compose.runtime.mutableStateListOf<Pair<Boolean, String>>() }
+    var question by remember(tab.id, tab.url) { mutableStateOf("") }
+    var asking by remember(tab.id, tab.url) { mutableStateOf(false) }
+    var editAt by remember(tab.id, tab.url) { mutableStateOf(-1) }
+    var pickedAt by remember(tab.id, tab.url) { mutableStateOf(-1) }
+    var chatError by remember(tab.id, tab.url) { mutableStateOf<String?>(null) }
+    fun send() {
+        val q = question.trim()
+        val ex = page
+        if (q.isEmpty() || asking || ex == null) return
+        if (editAt >= 0) { while (chat.size > editAt) chat.removeAt(chat.size - 1); editAt = -1 }
+        val before = chat.toList()
+        chat.add(true to q); question = ""; pickedAt = -1; asking = true; chatError = null
+        scope.launch {
+            runCatching { AiSummary.ask(tab.displayTitle, tab.url, ex.text, before, q) }
+                .onSuccess { chat.add(false to it) }
+                .onFailure { chatError = it.message ?: "Couldn't reach the AI service".t }
+            asking = false
+        }
+    }
 
     LaunchedEffect(tab.id, tab.url) {
         summary = null; failed = false; page = null; ai = null; aiError = null
@@ -149,7 +172,7 @@ fun SummaryContent(tab: Tab) {
         return tab.displayTitle + "\n\n" + body
     }
 
-    Column(Modifier.heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Favicon(tab.favicon, tab.host, 44.dp, shape = MaterialShapes.Cookie9Sided.toShape(), container = cs.primaryContainer)
             Spacer(Modifier.width(14.dp))
@@ -234,6 +257,31 @@ fun SummaryContent(tab: Tab) {
                 if (s.headings.isNotEmpty()) {
                     Text("Outline".t, style = MaterialTheme.typography.titleSmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     s.headings.take(8).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
+                }
+                if (a != null) {
+                    Spacer(Modifier.height(16.dp))
+                    chat.forEachIndexed { i, (mine, msg) ->
+                        Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                            @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+                            Surface(
+                                shape = RoundedCornerShape(22.dp), color = if (mine) cs.primaryContainer else cs.surfaceContainerHighest,
+                                modifier = Modifier.fillMaxWidth(0.88f).clip(RoundedCornerShape(22.dp)).then(
+                                    if (mine) Modifier.androidxCombined(onLong = { pickedAt = if (pickedAt == i) -1 else i }) else Modifier
+                                ),
+                            ) { Text(msg, style = MaterialTheme.typography.bodyLarge, color = if (mine) cs.onPrimaryContainer else cs.onSurface, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
+                            if (mine && pickedAt == i) TextButton(onClick = { editAt = i; question = msg; pickedAt = -1 }) {
+                                MIcon(Sym.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Edit message".t)
+                            }
+                        }
+                    }
+                    if (asking) { Spacer(Modifier.height(10.dp)); LinearWavyProgressIndicator(Modifier.fillMaxWidth()) }
+                    chatError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cs.error, modifier = Modifier.padding(top = 8.dp)) }
+                    androidx.compose.material3.OutlinedTextField(
+                        question, { question = it }, singleLine = false, maxLines = 4, shape = RoundedCornerShape(28.dp),
+                        placeholder = { Text(if (editAt >= 0) "Edit message".t else "Ask a follow-up question".t) },
+                        trailingIcon = { IconButton(onClick = { send() }, enabled = question.isNotBlank() && !asking) { MIcon(Sym.ArrowForward, "Send".t) } },
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    )
                 }
                 Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(onClick = {
@@ -639,3 +687,6 @@ fun FindBar(tab: Tab, onClose: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 }
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun Modifier.androidxCombined(onLong: () -> Unit): Modifier = this.then(Modifier.combinedClickable(onClick = {}, onLongClick = onLong))

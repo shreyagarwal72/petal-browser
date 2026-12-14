@@ -19,7 +19,14 @@ object Search {
         EngineDef("wikipedia", "Wikipedia", "https://en.wikipedia.org/wiki/Special:Search?search=%s"),
     )
 
-    val engine get() = engines.firstOrNull { it.id == Prefs.searchEngine } ?: engines[0]
+    /** The engine in use: a listed one, or the user's own address (when it has %s for the search words). */
+    val engine: EngineDef get() {
+        if (Prefs.searchEngine == "custom" && Prefs.customEngine.startsWith("http") && "%s" in Prefs.customEngine) {
+            val host = android.net.Uri.parse(Prefs.customEngine.replace("%s", "x")).host?.removePrefix("www.") ?: "Custom"
+            return EngineDef("custom", host, Prefs.customEngine)
+        }
+        return engines.firstOrNull { it.id == Prefs.searchEngine } ?: engines[0]
+    }
 
     fun searchUrl(q: String) = engine.template.replace("%s", URLEncoder.encode(q, "UTF-8"))
 

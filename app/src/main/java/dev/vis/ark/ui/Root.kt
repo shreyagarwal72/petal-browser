@@ -313,7 +313,7 @@ fun ArkRoot(activity: MainActivity) {
                     }
                 }
                 if (tab == null) {
-                    if (Prefs.homeMode == 1) BlankHome(onSearch = { sheet = Sheet.Search() })
+                    if (Prefs.homeMode == 1) BlankHome(spin = Prefs.blankLogo == 1, onSearch = { sheet = Sheet.Search() })
                     else HomeScreen(activity, onSearch = { sheet = Sheet.Search() })
                 }
                 if (finding && tab != null) FindBar(tab, onClose = { finding = false }, modifier = Modifier.align(Alignment.BottomCenter))
@@ -365,13 +365,20 @@ fun ArkRoot(activity: MainActivity) {
         }
 
         // ---- Sheets (Arc-style)
-        ArcSheet(sheet != null, onDismiss = { sheet = null }) {
+        // Summarize is a page of its own: the summary, then a chat for follow-up questions.
+        if (sheet == Sheet.Summary && Browser.current != null) PageDialog(
+            onDismissRequest = { sheet = null },
+            title = { androidx.compose.material3.Text("Summarize".t) },
+            text = { SummaryContent(Browser.current!!) },
+            confirmButton = { androidx.compose.material3.TextButton({ sheet = null }) { androidx.compose.material3.Text("Done".t) } },
+        )
+        ArcSheet(sheet != null && sheet != Sheet.Summary, onDismiss = { sheet = null }) {
             val t = Browser.current
             when (val s = sheet ?: lastSheet) {
                 is Sheet.Search -> SearchSheetContent(activity, s.prefill, s.private, s.newTab, onDone = { sheet = null }, onBrowse = { q -> sheet = Sheet.Browse(q) })
                 is Sheet.Browse -> BrowseContent(s.query, onDone = { sheet = null })
                 Sheet.Menu -> MenuSheetContent(t, ::menuAction, onDismiss = { sheet = null })
-                Sheet.Summary -> if (t != null) SummaryContent(t)
+                Sheet.Summary -> Unit
                 Sheet.Translate -> if (t != null) TranslateContent(t, onDone = { sheet = null })
                 Sheet.Site -> if (t != null) SiteSettingsContent(t, onDone = { sheet = null })
                 null -> Unit
