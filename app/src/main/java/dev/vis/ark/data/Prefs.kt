@@ -21,6 +21,10 @@ object Prefs {
     fun init(ctx: Context) {
         if (::sp.isInitialized) return
         sp = ctx.applicationContext.getSharedPreferences("ark", Context.MODE_PRIVATE)
+        // Older versions used one scale for both layout and text. Split it once on upgrade.
+        if (!sp.contains("uiTextScale")) {
+            sp.edit { putFloat("uiTextScale", sp.getFloat("uiScale", 1f)) }
+        }
         appCtx = ctx.applicationContext
         loadPins()
         loadZoom()
@@ -126,6 +130,7 @@ object Prefs {
     var fontScale by Pref("fontScale", 1f)
     /** Size of Ark's own interface (bars, menus, settings, tab cards), independent of the system's display size. Web pages are not affected. */
     var uiScale by Pref("uiScale", 1f)
+    var uiTextScale by Pref("uiTextScale", 1f)
     var remoteDebugging by Pref("remoteDebugging", false)
     var uaArk by Pref("uaArk", true)                // append "Ark/<version>" to the user agent
     var autoHideBar by Pref("autoHideBar", false)  // slide the bottom bar away while scrolling down a page
@@ -164,6 +169,9 @@ object Prefs {
     /** Writes settings from a backup (Ark restarts afterwards, so every screen reads them fresh). */
     fun importAll(o: JSONObject) {
         sp.edit(commit = true) {
+            if (!o.has("uiTextScale")) {
+                o.optJSONObject("uiScale")?.let { putFloat("uiTextScale", it.optDouble("v", 1.0).toFloat()) }
+            }
             o.keys().forEach { k ->
                 val e = o.optJSONObject(k) ?: return@forEach
                 when (e.optString("t")) {

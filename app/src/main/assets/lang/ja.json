@@ -465,6 +465,7 @@
 "Interface size · %s%%": "インターフェースのサイズ · %s%%",
 "Ark's bars, menus, settings and tabs, without changing your other apps. Websites keep their own zoom.": "Ark のバー、メニュー、設定、タブだけを変更し、他のアプリには影響しません。ウェブサイトは独自のズームを維持します。",
 "Reset": "リセット",
+"Interface text size · %s%%": "インターフェースの文字サイズ · %s%%",
 "Website text size · %s%%": "ウェブサイトの文字サイズ · %s%%",
 "Corners · %s%%": "角の丸み · %s%%",
 "Search engine": "検索エンジン",

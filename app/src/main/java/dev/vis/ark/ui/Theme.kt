@@ -13,6 +13,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.Color
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.vis.ark.data.Prefs
@@ -76,9 +78,19 @@ private val ArkType = Typography(
     labelSmall = base.labelSmall,
 )
 
-/** Range of Settings › Appearance › Interface size. */
+/** Range of both interface sliders in Settings › Appearance. */
 const val UI_SCALE_MIN = 0.75f
 const val UI_SCALE_MAX = 1.25f
+
+/** Apply Android's font scaling curve first, then compensate for Ark's layout density. */
+internal class InterfaceDensity(private val system: Density, layout: Float, text: Float) : Density {
+    private val scale = layout.coerceIn(UI_SCALE_MIN, UI_SCALE_MAX)
+    private val ratio = text.coerceIn(UI_SCALE_MIN, UI_SCALE_MAX) / scale
+    override val density = system.density * scale
+    override val fontScale = system.fontScale * ratio
+    override fun TextUnit.toDp(): Dp = with(system) { this@toDp.toDp() } * ratio
+    override fun Dp.toSp(): TextUnit = with(system) { (this@toSp / ratio).toSp() }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -105,12 +117,12 @@ fun ArkTheme(content: @Composable () -> Unit) {
         motionScheme = MotionScheme.expressive(),
         typography = ArkType,
     ) {
-        // Ark's own interface size: scales layout and text together, on top of the system's display
-        // and font size. GeckoView draws web pages itself, so sites keep their own zoom.
         val base = LocalDensity.current
-        val s = Prefs.uiScale.coerceIn(UI_SCALE_MIN, UI_SCALE_MAX)
+        val layout = Prefs.uiScale
+        val text = Prefs.uiTextScale
+        val density = remember(base, layout, text) { InterfaceDensity(base, layout, text) }
         // Always the same wrapper (even at 100%), so changing the size keeps open screens and their state.
-        CompositionLocalProvider(LocalDensity provides Density(base.density * s, base.fontScale), content = content)
+        CompositionLocalProvider(LocalDensity provides density, content = content)
     }
 }
 

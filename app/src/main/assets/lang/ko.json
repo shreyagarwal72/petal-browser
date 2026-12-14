@@ -465,6 +465,7 @@
 "Interface size · %s%%": "인터페이스 크기 · %s%%",
 "Ark's bars, menus, settings and tabs, without changing your other apps. Websites keep their own zoom.": "Ark의 바, 메뉴, 설정, 탭만 바뀌고 다른 앱은 그대로예요. 웹사이트는 자체 확대/축소를 유지해요.",
 "Reset": "초기화",
+"Interface text size · %s%%": "인터페이스 글자 크기 · %s%%",
 "Website text size · %s%%": "웹사이트 글자 크기 · %s%%",
 "Corners · %s%%": "모서리 · %s%%",
 "Search engine": "검색 엔진",

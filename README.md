@@ -137,7 +137,7 @@ Two home-screen **widgets** come with Ark: a search bar (with a private-tab butt
 Built on Google's Material 3 Expressive: connected button groups, spring motion, expressive shapes, wavy progress. In **Settings › Appearance**:
 
 - **Colour**: your wallpaper's colours (Material You, Android 12+), Ark pink, a preset, or any hue from a slider.
-- **Interface size**: make Ark's own bars, menus, settings and tabs smaller or bigger (75–125%) without touching your other apps or Android's display size. Websites keep their own zoom.
+- **Interface size and text size** can be adjusted independently from 75% to 125% in Settings → Appearance. Try 75% for a compact layout with 100% text. Website text size and Android's display settings stay separate.
 - **Corners**: from crisp to extra round; cards, sheets, settings and tab cards all follow.
 - **Theme**: system, light, dark, and a dedicated **OLED true-black** mode.
 - **Darken every site**: with websites shown dark, sites that have no dark mode of their own are darkened too, by a built-in [Dark Reader](https://darkreader.org).

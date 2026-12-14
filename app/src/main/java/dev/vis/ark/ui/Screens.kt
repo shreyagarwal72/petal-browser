@@ -230,32 +230,23 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
             // Ark's own language: the phone's when Ark has it, or one picked here.
             item { ClickRow("Language".t, dev.vis.ark.Lang.NAMES[Prefs.language] ?: "System".t, 6, 7) { langDialog = true } }
             item {
-                // Applied when the finger lifts: rescaling the whole UI mid-drag would move the slider under it.
-                var size by remember { mutableFloatStateOf(Prefs.uiScale) }
-                SettingBlock("Interface size · %s%%".t(Math.round(size * 100)), 0, 3) {
-                    Text(
-                        "Ark's bars, menus, settings and tabs, without changing your other apps. Websites keep their own zoom.".t,
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Slider(
-                            value = size,
-                            onValueChange = { size = Math.round(it * 20) / 20f },
-                            onValueChangeFinished = { Prefs.uiScale = size },
-                            valueRange = UI_SCALE_MIN..UI_SCALE_MAX, steps = 9,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (Prefs.uiScale != 1f) TextButton(onClick = { size = 1f; Prefs.uiScale = 1f }) { Text("Reset".t) }
-                    }
-                }
+                InterfaceSizeSlider(
+                    title = { "Interface size · %s%%".t(it) }, value = Prefs.uiScale, index = 0,
+                    description = "Ark's bars, menus, settings and tabs, without changing your other apps. Websites keep their own zoom.".t,
+                ) { Prefs.uiScale = it }
             }
             item {
-                SettingBlock("Website text size · %s%%".t((Prefs.fontScale * 100).toInt()), 1, 3) {
+                InterfaceSizeSlider(
+                    title = { "Interface text size · %s%%".t(it) }, value = Prefs.uiTextScale, index = 1,
+                ) { Prefs.uiTextScale = it }
+            }
+            item {
+                SettingBlock("Website text size · %s%%".t((Prefs.fontScale * 100).toInt()), 2, 4) {
                     Slider(value = Prefs.fontScale, onValueChange = { Prefs.fontScale = (Math.round(it * 20) / 20f) }, onValueChangeFinished = { apply() }, valueRange = 0.7f..1.8f)
                 }
             }
             item {
-                SettingBlock("Corners · %s%%".t((Prefs.roundness * 100).toInt()), 2, 3) {
+                SettingBlock("Corners · %s%%".t((Prefs.roundness * 100).toInt()), 3, 4) {
                     Slider(value = Prefs.roundness, onValueChange = { Prefs.roundness = (Math.round(it * 10) / 10f) }, valueRange = 0.4f..1.6f)
                 }
             }
@@ -1230,6 +1221,30 @@ private fun ClearDataDialog(onDone: () -> Unit) {
         },
         dismissButton = { TextButton(onDone) { Text("Cancel".t) } },
     )
+}
+
+@Composable
+private fun InterfaceSizeSlider(
+    title: (Int) -> String, value: Float, index: Int, description: String? = null, onCommit: (Float) -> Unit,
+) {
+    // Commit on release so the slider stays under the finger throughout the gesture.
+    var size by remember(value) { mutableFloatStateOf(value) }
+    val label = title(Math.round(size * 100))
+    SettingBlock(label, index, 4) {
+        if (description != null) {
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Slider(
+                value = size,
+                onValueChange = { size = Math.round(it * 20) / 20f },
+                onValueChangeFinished = { onCommit(size) },
+                valueRange = UI_SCALE_MIN..UI_SCALE_MAX, steps = 9,
+                modifier = Modifier.weight(1f).semantics { contentDescription = label },
+            )
+            if (value != 1f) TextButton(onClick = { onCommit(1f) }) { Text("Reset".t) }
+        }
+    }
 }
 
 @Composable
