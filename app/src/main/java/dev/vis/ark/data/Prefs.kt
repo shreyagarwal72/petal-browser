@@ -68,7 +68,7 @@ object Prefs {
     var menuHidden by Pref("menuHidden", "")       // ids of add-ons kept out of the menu, comma separated
     var customEngine by Pref("customEngine", "")   // address of the user's own search engine, with %s for the query
     var language by Pref("language", "")           // "" follows the phone; otherwise a code from Lang.NAMES
-    var oled by Pref("oled", false)
+    var oled by Pref("oled", true)
     var dynamicColor by Pref("dynamicColor", true)
     var webTheme by Pref("webTheme", 0)            // 0 follow app, 1 light, 2 dark
     var darkOwned by Pref("darkOwned", false)      // the installed Dark Reader is the one Ark bundled (so Ark may switch it off)
