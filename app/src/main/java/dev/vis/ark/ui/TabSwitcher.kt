@@ -55,6 +55,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -160,6 +161,10 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                         pageSpacing = 14.dp,
                         modifier = Modifier.fillMaxSize(),
                         key = { list[it].id },
+                        // A quick fling travels through many tabs instead of stopping at the next one.
+                        flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
+                            pager, pagerSnapDistance = androidx.compose.foundation.pager.PagerSnapDistance.atMost(20),
+                        ),
                     ) { page ->
                         val t = list[page]
                         Box(
@@ -323,10 +328,19 @@ private fun TabCard(t: Tab, compact: Boolean, onOpen: () -> Unit, onCloseTab: ()
     val motion = MaterialTheme.motionScheme
     Column(
         Modifier
-            .offset { IntOffset(0, drag.value.roundToInt()) }
-            .graphicsLayer { alpha = 1f - (-drag.value / 900f).coerceIn(0f, 0.8f) }
-            .pointerInput(t.id) {
-                detectVerticalDragGestures(
+            // Cards are swiped up to close; in the grid, which scrolls up and down, tabs are swiped sideways instead.
+            .offset { if (compact) IntOffset(drag.value.roundToInt(), 0) else IntOffset(0, drag.value.roundToInt()) }
+            .graphicsLayer { alpha = 1f - ((if (compact) drag.value.absoluteValue else -drag.value) / 900f).coerceIn(0f, 0.8f) }
+            .pointerInput(t.id, compact) {
+                if (compact) detectHorizontalDragGestures(
+                    onDragEnd = {
+                        scope.launch {
+                            if (drag.value.absoluteValue > 200f) { drag.animateTo(2200f * kotlin.math.sign(drag.value), motion.fastSpatialSpec()); onCloseTab() }
+                            else drag.animateTo(0f, motion.defaultSpatialSpec())
+                        }
+                    },
+                ) { change, dx -> change.consume(); scope.launch { drag.snapTo(drag.value + dx) } }
+                else detectVerticalDragGestures(
                     onDragEnd = {
                         scope.launch {
                             if (drag.value < -260f) { drag.animateTo(-2200f, motion.fastSpatialSpec()); onCloseTab() }
