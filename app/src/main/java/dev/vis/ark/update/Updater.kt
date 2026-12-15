@@ -230,6 +230,123 @@ object Updater {
     private fun download(rel: Release): File {
         val dir = File(ctx.cacheDir, "update").apply { mkdirs() }
         val out = File(dir, "update.apk")
+        val whole = runCatching { downloadInParts(rel, out) }.isSuccess
+        if (!whole) { progress.floatValue = 0f; downloadWhole(rel, out) }
+        if (rel.apkSize > 0 && out.length() != rel.apkSize) error("download incomplete".t)
+        return out
+    }
+
+    private const val CONNECTIONS = 8
+    private const val PART = 4L * 1024 * 1024
+
+    /** Opens bytes [from]..[to] of [url], following GitHub's redirect to its CDN. The caller disconnects it. */
+    private fun openRange(url: String, from: Long, to: Long): HttpURLConnection {
+        var at = URL(url)
+        repeat(6) {
+            val conn = (at.openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = 8_000; readTimeout = 8_000
+                setRequestProperty("User-Agent", "Ark/$currentVersion")
+                setRequestProperty("Accept-Encoding", "identity")
+                setRequestProperty("Range", "bytes=$from-$to")
+                // A slow connection must not be picked up again for the next part.
+                setRequestProperty("Connection", "close")
+            }
+            try {
+                val code = conn.responseCode
+                if (code == 206) return conn
+                if (code !in 300..399) error("HTTP $code")
+                at = URL(at, conn.getHeaderField("Location") ?: error("HTTP $code"))
+            } catch (e: Exception) {
+                conn.disconnect()
+                throw e
+            }
+            conn.disconnect()
+        }
+        error("too many redirects")
+    }
+
+    /**
+     * GitHub's CDN limits each connection, often to a crawl, so the APK comes in parts over several at once. A part
+     * whose connection stalls, or is far slower than the others, carries on from the same byte over a new one.
+     */
+    private fun downloadInParts(rel: Release, out: File) {
+        val probe = openRange(rel.apkUrl, 0, 0)
+        val cdn = probe.url.toString()
+        val total = try { probe.getHeaderField("Content-Range")?.substringAfterLast('/')?.toLongOrNull() } finally { probe.disconnect() }
+        if (total == null || total <= 0) error("unknown size")
+
+        val next = java.util.concurrent.atomic.AtomicLong(0)
+        val done = java.util.concurrent.atomic.AtomicLong(0)
+        val posted = java.util.concurrent.atomic.AtomicInteger(-1)
+        val failure = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+        val started = System.nanoTime()
+
+        fun part(file: java.io.RandomAccessFile, from: Long, to: Long) {
+            val buf = ByteArray(64 * 1024)
+            var at = from
+            var failures = 0
+            while (at <= to && failure.get() == null) {
+                val before = at
+                try {
+                    // After trouble, go back to GitHub's own address: the CDN link it gave out may have expired.
+                    val conn = openRange(if (failures == 0) cdn else rel.apkUrl, at, to)
+                    try {
+                        file.seek(at)
+                        var since = System.nanoTime()
+                        var got = 0L
+                        conn.inputStream.use { input ->
+                            while (at <= to && failure.get() == null) {
+                                val n = input.read(buf, 0, minOf(buf.size.toLong(), to - at + 1).toInt())
+                                if (n < 0) break
+                                file.write(buf, 0, n)
+                                at += n; got += n
+                                val all = done.addAndGet(n.toLong())
+                                val pct = (all * 100 / total).toInt()
+                                if (posted.getAndSet(pct) != pct) scope.launch { progress.floatValue = maxOf(progress.floatValue, all.toFloat() / total) }
+                                val now = System.nanoTime()
+                                if (now - since > 5_000_000_000L) {
+                                    val mine = got.toDouble() / (now - since)
+                                    val usual = all.toDouble() / (now - started) / CONNECTIONS
+                                    if (mine < usual / 3) break
+                                    since = now; got = 0
+                                }
+                            }
+                        }
+                    } finally {
+                        conn.disconnect()
+                    }
+                } catch (e: Exception) {
+                    if (at > before) failures = 1 else failures++
+                    if (failures >= 6) throw e
+                    Thread.sleep(400L * failures)
+                }
+            }
+        }
+
+        java.io.RandomAccessFile(out, "rw").use { it.setLength(total) }
+        val workers = List(CONNECTIONS) {
+            kotlin.concurrent.thread(name = "ark-update-$it") {
+                try {
+                    java.io.RandomAccessFile(out, "rw").use { file ->
+                        while (failure.get() == null) {
+                            val from = next.getAndAdd(PART)
+                            if (from >= total) break
+                            part(file, from, minOf(from + PART, total) - 1)
+                        }
+                    }
+                } catch (e: Throwable) {
+                    failure.compareAndSet(null, e)
+                }
+            }
+        }
+        workers.forEach { it.join() }
+        failure.get()?.let { throw it }
+        if (done.get() != total) error("download incomplete")
+    }
+
+    /** The plain way, over one connection, for when the parts don't work out. */
+    private fun downloadWhole(rel: Release, out: File) {
         var url = URL(rel.apkUrl)
         var conn: HttpURLConnection
         // GitHub redirects release downloads to its CDN
@@ -266,8 +383,6 @@ object Updater {
         } finally {
             conn.disconnect()
         }
-        if (rel.apkSize > 0 && out.length() != rel.apkSize) error("download incomplete".t)
-        return out
     }
 
     /** Refuses an APK that isn't signed with Ark's own key (a tampered download, or someone else's build). */
