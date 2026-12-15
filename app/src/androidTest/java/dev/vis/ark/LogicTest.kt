@@ -6,7 +6,9 @@ import dev.vis.ark.browser.Engine
 import dev.vis.ark.browser.Search
 import dev.vis.ark.browser.Summarizer
 import dev.vis.ark.data.Prefs
+import dev.vis.ark.data.Saved
 import dev.vis.ark.data.Vault
+import dev.vis.ark.ui.MenuLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -81,5 +83,44 @@ class LogicTest {
         } finally {
             Vault.logins.filter { it.host == site }.map { it.guid }.forEach { Vault.deleteLogin(it) }
         }
+    }
+
+    @Test fun bookmarkFilesAreReadAndWritten() {
+        val html = """<!DOCTYPE NETSCAPE-Bookmark-file-1><H1>Bookmarks</H1>
+            <DL><p>
+              <DT><H3 ADD_DATE="1">Work &amp; play</H3>
+              <DL><p>
+                <DT><A HREF="https://a.example/?x=1&amp;y=2" ADD_DATE="1">A &lt;one&gt;</A>
+                <DT><H3>Deep</H3>
+                <DL><p><DT><A ICON="data:x" HREF="http://b.example/">B&#39;s</A></DL><p>
+              </DL><p>
+              <DT><A HREF="https://c.example/">Loose</A>
+              <DT><A HREF="javascript:alert(1)">Script</A>
+            </DL>"""
+        val got = Saved.parse(html)
+        assertEquals(listOf("https://a.example/?x=1&y=2", "http://b.example/", "https://c.example/"), got.map { it.url })
+        assertEquals(listOf("Work & play", "Work & play / Deep", ""), got.map { it.folder })
+        assertEquals(listOf("A <one>", "B's", "Loose"), got.map { it.title })
+        // What Ark writes, Ark (and every other browser) reads back.
+        assertEquals(got.map { Triple(it.url, it.title, it.folder) }.toSet(), Saved.parse(Saved.html(got)).map { Triple(it.url, it.title, it.folder) }.toSet())
+    }
+
+    @Test fun menuTilesFillTheirRows() {
+        assertEquals(listOf(4, 4, 4, 4), MenuLayout.even((1..16).toList()).map { it.size })
+        assertEquals(listOf(4, 3, 3, 3), MenuLayout.even((1..13).toList()).map { it.size })
+        assertEquals((1..13).toList(), MenuLayout.even((1..13).toList()).flatten())
+        assertTrue(MenuLayout.even(emptyList<Int>()).isEmpty())
+    }
+
+    @Test fun menuLayoutIsKeptAndReset() {
+        val rows = Prefs.menuRows
+        try {
+            MenuLayout.rows = emptyList()
+            assertTrue(MenuLayout.rows.isEmpty())
+            MenuLayout.rows = listOf("find", "translate")
+            assertEquals(listOf("find", "translate"), MenuLayout.rows)
+            MenuLayout.rows = MenuLayout.ROWS
+            assertEquals("", Prefs.menuRows)
+        } finally { Prefs.menuRows = rows }
     }
 }

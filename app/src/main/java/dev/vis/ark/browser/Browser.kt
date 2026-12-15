@@ -105,7 +105,7 @@ object Browser {
     val currentId: Long? get() = current?.id
 
     /** A tab that was closed and can still come back, with its back/forward history. */
-    class Closed(val id: Long, val url: String, val title: String, val desktop: Boolean, val at: Long, val private: Boolean = false, var state: GeckoSession.SessionState? = null)
+    class Closed(val id: Long, val url: String, val title: String, val desktop: Boolean, val at: Long, val private: Boolean = false, var state: GeckoSession.SessionState? = null, val space: Int = 0, val pinned: Boolean = false)
     /** Recently closed tabs, newest first (never private ones). */
     val closed = mutableStateListOf<Closed>()
     private const val CLOSED_MAX = 25
@@ -324,10 +324,21 @@ object Browser {
         t.session?.takeIf { it.isOpen }?.let { Engine.runtime.webExtensionController.setTabActive(it, true) }
     }
 
+    /** Menu > Lock tab: only the tab in front can be used (handing the phone to someone), until its owner unlocks Ark. */
+    val handover: Boolean get() = Prefs.handover && current != null
+
+    /** Media stopped in [t]. A tab that was kept running in the background only for its sound can rest now. */
+    fun mediaIdle(t: Tab) {
+        main.postDelayed({ if (t !== current && !Media.playsIn(t)) t.session?.takeIf { it.isOpen }?.setActive(false) }, 1_500)
+    }
+
     fun select(t: Tab?) {
         val old = current
+        if (handover && t !== old && old in tabs) return
         if (old != null && old !== t) old.session?.takeIf { it.isOpen }?.let {
-            it.setActive(false); it.setFocused(false); it.setPriorityHint(GeckoSession.PRIORITY_DEFAULT)
+            // A tab that is playing isn't told it went out of sight: YouTube and others pause when they are.
+            if (!Media.playsIn(old)) it.setActive(false)
+            it.setFocused(false); it.setPriorityHint(GeckoSession.PRIORITY_DEFAULT)
             Engine.runtime.webExtensionController.setTabActive(it, false)
         }
         current = t
@@ -344,7 +355,7 @@ object Browser {
     private fun archive(t: Tab): Closed? {
         SessionStore.dropThumb(t.id)
         if (t.url.isBlank() || t.url == BLANK) { SessionStore.deleteState(t.id); return null }
-        val c = Closed(t.id, t.url, t.title, t.desktop, System.currentTimeMillis(), t.private, t.state)
+        val c = Closed(t.id, t.url, t.title, t.desktop, System.currentTimeMillis(), t.private, t.state, t.space, t.pinned)
         if (t.private || !t.url.startsWith("http")) { SessionStore.deleteState(t.id); return c }
         if (!Prefs.forget && t.stateDirty) t.state?.let { SessionStore.writeState(t.id, it.toString()) }
         closed.add(0, c)
@@ -358,6 +369,8 @@ object Browser {
         if (closed.remove(c)) saveClosed()
         val t = Tab(nextId++, c.private, c.url, initialTitle = c.title)
         t.desktop = c.desktop
+        t.pinned = c.pinned
+        if (!c.private) t.space = dev.vis.ark.data.Spaces.byId(c.space)?.id ?: 0
         t.state = c.state ?: if (!c.private) parseState(SessionStore.readState(c.id)) else null
         t.stateDirty = t.state != null
         SessionStore.deleteState(c.id)
@@ -370,7 +383,7 @@ object Browser {
     /** The tabs the bottom bar and the switcher work through: one kind (normal or private), in the current space. */
     fun visibleTabs(private: Boolean): List<Tab> {
         val sp = if (private) 0 else dev.vis.ark.data.Spaces.current
-        return tabs.filter { it.private == private && (sp == 0 || it.space == sp) }
+        return tabs.filter { it.private == private && (sp == 0 || it.space == sp) }.sortedBy { !it.pinned }
     }
 
     fun reopenLast() { closed.firstOrNull()?.let { reopen(it) } }
@@ -413,21 +426,24 @@ object Browser {
         if (undoable && entry != null) host?.snack("Closed %s".t(title.ifBlank { entry.url }.take(32)), "Undo".t) { reopen(entry, idx) }
     }
 
-    fun closeAll(private: Boolean, undoable: Boolean = true) {
-        val gone = tabs.filter { it.private == private }
+    fun closeAll(private: Boolean, undoable: Boolean = true) = closeMany(tabs.filter { it.private == private }, undoable)
+
+    /** Closes [gone] (all private or all normal tabs) in one go, with one Undo for all of them. */
+    fun closeMany(gone: List<Tab>, undoable: Boolean = true) {
+        val was = current
         val entries = gone.mapNotNull { t ->
-            Media.tabClosed(t)
+            Media.tabClosed(t); Listen.tabChanged(t)
             val c = archive(t)
             t.session?.closeWithFiles(); t.session = null; t.port = null
             tabs.remove(t)
             c
         }
-        if (current !in tabs) current = null
+        if (was != null && was !in tabs) select(visibleTabs(was.private).lastOrNull() ?: tabs.lastOrNull { it.private == was.private })
         viewEpoch++
         save()
         if (undoable && entries.isNotEmpty()) host?.snack(if (gone.size == 1) "Closed 1 tab".t else "Closed %s tabs".t(gone.size), "Undo".t) {
-            entries.forEach { reopen(it, select = false) }
-            select(tabs.lastOrNull { it.private == private })
+            val back = entries.map { reopen(it, select = false) }
+            if (was != null) back.firstOrNull { it.url == was.url }?.let { select(it) }
         }
     }
 
@@ -608,7 +624,7 @@ object Browser {
         if (!initialized) return
         val now = System.currentTimeMillis()
         val limit = closeAfter()
-        if (limit != Long.MAX_VALUE) tabs.filter { !it.private && it !== current && now - it.lastUsed > limit && (it.session == null || canSleep(it, true)) }
+        if (limit != Long.MAX_VALUE) tabs.filter { !it.private && !it.pinned && it !== current && now - it.lastUsed > limit && (it.session == null || canSleep(it, true)) }
             .forEach { close(it, undoable = false) }
         val after = sleepAfter()
         if (after == Long.MAX_VALUE && pressure == 0) return
@@ -682,7 +698,7 @@ object Browser {
         val arr = JSONArray()
         for (t in tabs) {
             if (t.private || t.url.isBlank() || t.url == BLANK) continue
-            arr.put(JSONObject().put("id", t.id).put("url", t.url).put("title", t.title).put("desktop", t.desktop).put("used", t.lastUsed).put("icon", t.iconUrl ?: JSONObject.NULL).put("space", t.space))
+            arr.put(JSONObject().put("id", t.id).put("url", t.url).put("title", t.title).put("desktop", t.desktop).put("used", t.lastUsed).put("icon", t.iconUrl ?: JSONObject.NULL).put("space", t.space).put("pinned", t.pinned))
             // Only a tab whose state changed is written, and only its own file.
             if (t.stateDirty) { t.state?.let { SessionStore.writeState(t.id, it.toString()) }; t.stateDirty = false }
         }
@@ -694,7 +710,7 @@ object Browser {
     private fun saveClosed() {
         if (Prefs.forget || frozen) return
         val arr = JSONArray()
-        closed.forEach { arr.put(JSONObject().put("id", it.id).put("url", it.url).put("title", it.title).put("desktop", it.desktop).put("at", it.at)) }
+        closed.forEach { arr.put(JSONObject().put("id", it.id).put("url", it.url).put("title", it.title).put("desktop", it.desktop).put("at", it.at).put("space", it.space).put("pinned", it.pinned)) }
         SessionStore.writeClosed(arr.toString())
     }
 
@@ -742,6 +758,7 @@ object Browser {
                 t.lastUsed = j.optLong("used", now)
                 t.iconUrl = j.optString("icon").takeIf { it.startsWith("http") }
                 t.space = j.optInt("space")
+                t.pinned = j.optBoolean("pinned")
                 list += t
                 keep += t.id
                 nextId = maxOf(nextId, t.id + 1)
@@ -754,7 +771,7 @@ object Browser {
             val arr = JSONArray(SessionStore.readClosed() ?: return@runCatching)
             for (i in 0 until arr.length()) {
                 val j = arr.getJSONObject(i)
-                closed += Closed(j.getLong("id"), j.getString("url"), j.optString("title"), j.optBoolean("desktop"), j.optLong("at"))
+                closed += Closed(j.getLong("id"), j.getString("url"), j.optString("title"), j.optBoolean("desktop"), j.optLong("at"), space = j.optInt("space"), pinned = j.optBoolean("pinned"))
                 keep += j.getLong("id")
                 nextId = maxOf(nextId, j.getLong("id") + 1)
             }
@@ -827,6 +844,8 @@ object Browser {
             }
 
             override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
+                // A locked tab is the only one there is: links that want a new tab open in it.
+                if (handover) { main.post { session.loadUri(uri) }; return null }
                 // Gecko opens this session and loads [uri] into it itself.
                 val nt = Tab(nextId++, t.private, uri, parentId = t.id)
                 nt.openedByPage = true
@@ -932,7 +951,7 @@ object Browser {
 
             override fun onFirstContentfulPaint(session: GeckoSession) { dev.vis.ark.Perf.mark("fcp ${t.url}") }
 
-            override fun onCloseRequest(session: GeckoSession) { main.post { close(t, undoable = false) } }
+            override fun onCloseRequest(session: GeckoSession) { main.post { if (!handover) close(t, undoable = false) } }
 
             override fun onCrash(session: GeckoSession) = recover(t, session, crashed = true)
             // Android took the page's process back for memory. Nothing went wrong: the tab just went to sleep.

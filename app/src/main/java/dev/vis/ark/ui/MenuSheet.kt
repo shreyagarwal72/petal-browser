@@ -53,7 +53,7 @@ import dev.vis.ark.browser.Tab
 import dev.vis.ark.data.Prefs
 import kotlinx.coroutines.launch
 
-enum class MenuAction { EditUrl, Summarize, Find, Translate, SiteSettings, History, Downloads, Extensions, Settings, PrivateTab, HomeScreen, Pdf, Print, Reader, Hide, Duplicate, Reopen }
+enum class MenuAction { EditUrl, Summarize, Find, Translate, SiteSettings, History, Downloads, Extensions, Settings, PrivateTab, HomeScreen, Pdf, Print, Reader, Hide, Duplicate, Reopen, AddTo, Saved, LockTab, ExitClear }
 
 @Composable
 fun MenuSheetContent(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: () -> Unit) {
@@ -125,40 +125,14 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
         Spacer(Modifier.height(14.dp))
 
         // ---- Quick tiles: four by default; hold one to swap it for another tool, or to use two rows of four.
-        val pinned = tab != null && Prefs.isPinned(tab.url)
-        val tools = linkedMapOf(
-            "summarize" to QuickTool(Sym.FormatListBulleted, "Summarize".t) { onAction(MenuAction.Summarize) },
-            "pin" to QuickTool(if (pinned) "*" + Sym.PushPin else Sym.PushPin, if (pinned) "Unpin".t else "Pin".t, pinned) {
-                tab?.let { t ->
-                    val now = Prefs.togglePin(t.url, t.displayTitle)
-                    Browser.host?.snack(if (now) "Pinned %s".t(t.host) else "Unpinned %s".t(t.host))
-                }
-            },
-            "find" to QuickTool(Sym.FindInPage, "Find".t) { onAction(MenuAction.Find) },
-            "share" to QuickTool(Sym.Share, "Share".t) { tab?.let { Browser.host?.share(it.title, it.url) } },
-            "translate" to QuickTool(Sym.Translate, "Translate".t) { onAction(MenuAction.Translate) },
-            "desktop" to QuickTool(if (tab?.desktop == true) "*" + Sym.DesktopWindows else Sym.DesktopWindows, "Desktop".t, tab?.desktop == true) { tab?.let { Browser.setDesktop(it, !it.desktop) } },
-            "reader" to QuickTool(if (tab?.reader == true) "*" + Sym.Description else Sym.Description, "Reader".t, tab?.reader == true) { onAction(MenuAction.Reader) },
-            "history" to QuickTool(Sym.History, "History".t) { onAction(MenuAction.History) },
-            "downloads" to QuickTool(Sym.Download, "Downloads".t) { onAction(MenuAction.Downloads) },
-            "addons" to QuickTool(Sym.Extension, "Add-ons".t) { onAction(MenuAction.Extensions) },
-            "settings" to QuickTool(Sym.Settings, "Settings".t) { onAction(MenuAction.Settings) },
-            "site" to QuickTool(Sym.Settings, "Site Settings".t) { onAction(MenuAction.SiteSettings) },
-            "private" to QuickTool(Sym.VisibilityOff, "Private".t) { onAction(MenuAction.PrivateTab) },
-            "home" to QuickTool(Sym.AddToHomeScreen, "Home".t) { onAction(MenuAction.HomeScreen) },
-            "pdf" to QuickTool(Sym.PictureAsPdf, "PDF") { onAction(MenuAction.Pdf) },
-            "print" to QuickTool(Sym.Print, "Print".t) { onAction(MenuAction.Print) },
-            "hide" to QuickTool(Sym.Block, "Hide".t) { onAction(MenuAction.Hide) },
-            "duplicate" to QuickTool(Sym.ContentCopy, "Duplicate".t) { onAction(MenuAction.Duplicate) },
-            "reopen" to QuickTool(Sym.History, "Reopen".t) { onAction(MenuAction.Reopen) },
-        )
+        val tools = menuTools(tab, onAction)
         val quick = quickToolIds(tools.keys)
         var editing by remember { mutableIntStateOf(-1) }
         quick.chunked(4).forEachIndexed { r, ids ->
             if (r > 0) Spacer(Modifier.height(2.dp))
             ConnectedRow(
                 ids.map { id -> tools.getValue(id).let { Triple(it.icon, it.label, it.run) } },
-                selected = { tools.getValue(ids[it]).on }, height = 84.dp, iconSize = 26.dp,
+                selected = { tools.getValue(ids[it]).on == true }, height = 84.dp, iconSize = 26.dp,
                 topRow = r == 0, bottomRow = r == quick.size / 4 - 1,
                 onLongClick = { editing = r * 4 + it },
             )
@@ -167,30 +141,18 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
 
         Spacer(Modifier.height(6.dp))
 
-        // ---- List rows
-        val tr = tab?.translation
-        val translateSub = when {
-            tab?.translating == true -> "Translating…".t
-            tr?.requestedTranslationPair != null -> "Translated to %s".t(tr.requestedTranslationPair!!.toLanguage)
-            tr?.detectedLanguages?.docLangTag != null -> "Page language: %s".t(tr.detectedLanguages!!.docLangTag)
-            tab?.offerTranslate == true -> "Available for this page".t
-            else -> null
+        // ---- List rows (a tool that is one of the tiles above isn't repeated)
+        MenuLayout.rows.filter { it in tools && it !in quick }.forEach { id ->
+            val tool = tools.getValue(id)
+            if (id == ZOOM) MenuRow(tool.icon, tool.title, tool.sub, onClick = null) {
+                IconButton(onClick = { tab?.let { Browser.setZoom(it, it.zoom + 0.1f) } }, enabled = tab != null) { MIcon(Sym.Add, "Zoom in".t, Modifier.size(26.dp)) }
+                Spacer(Modifier.width(4.dp))
+                IconButton(onClick = { tab?.let { Browser.setZoom(it, it.zoom - 0.1f) } }, enabled = tab != null) { MIcon(Sym.Remove, "Zoom out".t, Modifier.size(26.dp)) }
+            } else MenuRow(
+                tool.icon, tool.title, tool.sub, onClick = tool.run, checked = tool.on, enabled = tool.enabled,
+                trailing = tool.on?.let { on -> { Checkbox(checked = on, onCheckedChange = null, enabled = tool.enabled) } },
+            )
         }
-        MenuRow(Sym.Translate, "Translate".t, translateSub, onClick = { onAction(MenuAction.Translate) })
-        MenuRow(Sym.ZoomOutMap, "Zoom".t, "${((tab?.zoom ?: 1f) * 100).toInt()}%", onClick = null) {
-            IconButton(onClick = { tab?.let { Browser.setZoom(it, it.zoom + 0.1f) } }, enabled = tab != null) { MIcon(Sym.Add, "Zoom in".t, Modifier.size(26.dp)) }
-            Spacer(Modifier.width(4.dp))
-            IconButton(onClick = { tab?.let { Browser.setZoom(it, it.zoom - 0.1f) } }, enabled = tab != null) { MIcon(Sym.Remove, "Zoom out".t, Modifier.size(26.dp)) }
-        }
-        MenuRow(Sym.DesktopWindows, "Desktop Site".t, null, onClick = { tab?.let { Browser.setDesktop(it, !it.desktop) } }, checked = tab?.desktop == true, enabled = tab != null) {
-            Checkbox(checked = tab?.desktop == true, onCheckedChange = null, enabled = tab != null)
-        }
-        MenuRow(Sym.Settings, "Site Settings".t, tab?.let { t ->
-            buildString {
-                append(if (t.isSecure) "Secure".t else "Not secure".t)
-                if (t.blockedCount > 0) append(" · %s trackers blocked".t(t.blockedCount))
-            }
-        }, onClick = { onAction(MenuAction.SiteSettings) })
 
         // ---- "More" handle: tap (or just scroll) to reach the extra tools, tap again to go back up.
         val opened = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
@@ -210,35 +172,16 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
 
         Spacer(Modifier.height(6.dp))
 
-        // ---- Extra tools: one 2x4 connected grid (outer corners round, the rows meet tight)
-        ConnectedRow(
-            listOf(
-                Triple(Sym.History, "History".t) { onAction(MenuAction.History) },
-                Triple(Sym.Download, "Downloads".t) { onAction(MenuAction.Downloads) },
-                Triple(Sym.Extension, "Add-ons".t) { onAction(MenuAction.Extensions) },
-                Triple(Sym.Settings, "Settings".t) { onAction(MenuAction.Settings) },
-            ), height = 70.dp, iconSize = 24.dp, container = cs.surfaceContainerHigh, bottomRow = false,
-        )
-        Spacer(Modifier.height(2.dp))
-        ConnectedRow(
-            listOf(
-                Triple(Sym.VisibilityOff, "Private".t) { onAction(MenuAction.PrivateTab) },
-                if (tab != null && dev.vis.ark.browser.WebApps.installable(tab)) Triple(Sym.InstallMobile, "Install".t) { onAction(MenuAction.HomeScreen) }
-                else Triple(Sym.AddToHomeScreen, "Home".t) { onAction(MenuAction.HomeScreen) },
-                Triple(Sym.PictureAsPdf, "PDF") { onAction(MenuAction.Pdf) },
-                Triple(Sym.Print, "Print".t) { onAction(MenuAction.Print) },
-            ), height = 70.dp, iconSize = 24.dp, container = cs.surfaceContainerHigh, topRow = false, bottomRow = false,
-        )
-        Spacer(Modifier.height(2.dp))
-        ConnectedRow(
-            listOf(
-                Triple(if (tab?.reader == true) "*" + Sym.Description else Sym.Description, "Reader".t) { onAction(MenuAction.Reader) },
-                Triple(Sym.Block, "Hide".t) { onAction(MenuAction.Hide) },
-                Triple(Sym.ContentCopy, "Duplicate".t) { onAction(MenuAction.Duplicate) },
-                Triple(Sym.History, "Reopen".t) { onAction(MenuAction.Reopen) },
-            ),
-            selected = { it == 0 && tab?.reader == true }, height = 70.dp, iconSize = 24.dp, container = cs.surfaceContainerHigh, topRow = false,
-        )
+        // ---- Extra tools: one connected grid (outer corners round, the rows meet tight)
+        val grid = MenuLayout.even(MenuLayout.grid.filter { it in tools && it != ZOOM && it !in quick && it !in MenuLayout.rows })
+        grid.forEachIndexed { r, ids ->
+            if (r > 0) Spacer(Modifier.height(2.dp))
+            ConnectedRow(
+                ids.map { id -> tools.getValue(id).let { Triple(it.icon, it.label, it.run) } },
+                selected = { tools.getValue(ids[it]).on == true }, height = 70.dp, iconSize = 24.dp, container = cs.surfaceContainerHigh,
+                topRow = r == 0, bottomRow = r == grid.lastIndex,
+            )
+        }
         // ---- Add-on buttons: uBlock Origin's panel and whatever else the installed add-ons offer
         AddonButtons(tab, onRun = onDismiss)
         Spacer(Modifier.height(8.dp))
@@ -294,14 +237,160 @@ private fun MenuRow(
     }
 }
 
-private class QuickTool(val icon: String, val label: String, val on: Boolean = false, val run: () -> Unit)
+/**
+ * One thing the menu can do. [on] is null for plain actions, otherwise whether it is switched on; [title] and [sub]
+ * are used where it is a whole row rather than a tile.
+ */
+internal class QuickTool(
+    val icon: String, val label: String, val on: Boolean? = null, val title: String = label, val sub: String? = null, val enabled: Boolean = true, val run: () -> Unit,
+)
+
+private const val ZOOM = "zoom"
+
+/** Everything the menu offers, by id. Settings › Customise menu shows the same list (without a [tab]). */
+internal fun menuTools(tab: Tab?, onAction: (MenuAction) -> Unit): LinkedHashMap<String, QuickTool> {
+    val pinned = tab != null && Prefs.isPinned(tab.url)
+    val tr = tab?.translation
+    val translateSub = when {
+        tab?.translating == true -> "Translating…".t
+        tr?.requestedTranslationPair != null -> "Translated to %s".t(tr.requestedTranslationPair!!.toLanguage)
+        tr?.detectedLanguages?.docLangTag != null -> "Page language: %s".t(tr.detectedLanguages!!.docLangTag)
+        tab?.offerTranslate == true -> "Available for this page".t
+        else -> null
+    }
+    val dark = Prefs.darkenSites && dev.vis.ark.browser.Engine.webIsDark()
+    val saved = tab != null && (dev.vis.ark.data.Saved.find(tab.url, false) != null || dev.vis.ark.data.Saved.find(tab.url, true) != null)
+    return linkedMapOf<String, QuickTool>().apply {
+        if (!Prefs.aiHidden) put("summarize", QuickTool(Sym.FormatListBulleted, "Summarize".t) { onAction(MenuAction.Summarize) })
+        put("pin", QuickTool(Sym.PushPin, if (pinned) "Unpin".t else "Pin".t, pinned) {
+            tab?.let { t ->
+                val now = Prefs.togglePin(t.url, t.displayTitle)
+                Browser.host?.snack(if (now) "Pinned %s".t(t.host) else "Unpinned %s".t(t.host))
+            }
+        })
+        put("find", QuickTool(Sym.FindInPage, "Find".t, title = "Find in page".t) { onAction(MenuAction.Find) })
+        put("share", QuickTool(Sym.Share, "Share".t) { tab?.let { Browser.host?.share(it.title, it.url) } })
+        put("translate", QuickTool(Sym.Translate, "Translate".t, sub = translateSub) { onAction(MenuAction.Translate) })
+        put(ZOOM, QuickTool(Sym.ZoomOutMap, "Zoom".t, sub = "${((tab?.zoom ?: 1f) * 100).roundToInt()}%") { })
+        put("desktop", QuickTool(Sym.DesktopWindows, "Desktop".t, tab?.desktop == true, title = "Desktop Site".t, enabled = tab != null) { tab?.let { Browser.setDesktop(it, !it.desktop) } })
+        put("site", QuickTool(Sym.Settings, "Site Settings".t, sub = tab?.let { t ->
+            (if (t.isSecure) "Secure".t else "Not secure".t) + (if (t.blockedCount > 0) " · %s trackers blocked".t(t.blockedCount) else "")
+        }) { onAction(MenuAction.SiteSettings) })
+        put("history", QuickTool(Sym.History, "History".t) { onAction(MenuAction.History) })
+        put("downloads", QuickTool(Sym.Download, "Downloads".t) { onAction(MenuAction.Downloads) })
+        put("addons", QuickTool(Sym.Extension, "Add-ons".t) { onAction(MenuAction.Extensions) })
+        put("settings", QuickTool(Sym.Settings, "Settings".t) { onAction(MenuAction.Settings) })
+        put("private", QuickTool(Sym.VisibilityOff, "Private".t, title = "New private tab".t) { onAction(MenuAction.PrivateTab) })
+        put("home", if (tab != null && dev.vis.ark.browser.WebApps.installable(tab)) QuickTool(Sym.InstallMobile, "Install".t) { onAction(MenuAction.HomeScreen) }
+            else QuickTool(Sym.AddToHomeScreen, "Home".t, title = "Add to home screen".t) { onAction(MenuAction.HomeScreen) })
+        put("pdf", QuickTool(Sym.PictureAsPdf, "PDF", title = "Save as PDF".t) { onAction(MenuAction.Pdf) })
+        put("print", QuickTool(Sym.Print, "Print".t) { onAction(MenuAction.Print) })
+        put("reader", QuickTool(Sym.Description, "Reader".t, tab?.reader == true) { onAction(MenuAction.Reader) })
+        put("hide", QuickTool(Sym.Block, "Hide".t, title = "Hide part of the page".t) { onAction(MenuAction.Hide) })
+        put("duplicate", QuickTool(Sym.ContentCopy, "Duplicate".t) { onAction(MenuAction.Duplicate) })
+        put("reopen", QuickTool(Sym.History, "Reopen".t, title = "Reopen closed tab".t) { onAction(MenuAction.Reopen) })
+        put("add", QuickTool(Sym.Bookmark, if (saved) "Saved".t else "Add to…".t, saved) { onAction(MenuAction.AddTo) })
+        put("saved", QuickTool(Sym.FolderOpen, "Bookmarks".t) { onAction(MenuAction.Saved) })
+        put("dark", QuickTool(Sym.DarkMode, "Darken".t, dark, title = "Darken every site".t) { darken(!dark) })
+        put("lock", QuickTool(Sym.Lock, "Lock tab".t, title = "Lock to this tab".t) { onAction(MenuAction.LockTab) })
+        put("exit", QuickTool(Sym.Logout, "Exit & clear".t) { onAction(MenuAction.ExitClear) })
+    }
+}
+
+/** The menu's switch for "Darken every site": turning it on also shows websites dark, which it needs to do anything. */
+private fun darken(on: Boolean) {
+    Prefs.darkenSites = on
+    if (on && !dev.vis.ark.browser.Engine.webIsDark()) Prefs.webTheme = 2
+    dev.vis.ark.browser.Engine.applySettings()
+}
+
+/** Where the menu's tools are: the rows under the tiles and the grid under More. Both can be changed in Settings. */
+internal object MenuLayout {
+    val ROWS = listOf("translate", ZOOM, "desktop", "site")
+    val GRID = listOf(
+        "history", "downloads", "addons", "settings", "private", "home", "pdf", "print",
+        "reader", "hide", "duplicate", "reopen", "add", "saved", "lock", "exit",
+    )
+    private fun read(raw: String, default: List<String>) = when (raw) { "" -> default; "-" -> emptyList(); else -> raw.split(',').distinct() }
+    var rows: List<String>
+        get() = read(Prefs.menuRows, ROWS)
+        set(v) { Prefs.menuRows = if (v == ROWS) "" else v.joinToString(",").ifEmpty { "-" } }
+    var grid: List<String>
+        get() = read(Prefs.menuGrid, GRID)
+        set(v) { Prefs.menuGrid = if (v == GRID) "" else v.joinToString(",").ifEmpty { "-" } }
+
+    /** Whether tool [id] has its own button somewhere in the menu, so other places needn't offer it again. */
+    fun shows(id: String) = id in quickToolIds(menuTools(null) {}.keys) || id in rows || id in grid
+
+    /** [items] in rows of at most [per], as even as they go (13 is 4·3·3·3), so no tile ends up alone and stretched. */
+    fun <T> even(items: List<T>, per: Int = 4): List<List<T>> {
+        if (items.isEmpty()) return emptyList()
+        val n = (items.size + per - 1) / per
+        var at = 0
+        return (0 until n).map { r -> val size = items.size / n + (if (r < items.size % n) 1 else 0); items.subList(at, at + size).also { at += size } }
+    }
+}
+
+/** Settings › Customise menu: what is in the menu under the tiles, in what order, and what isn't there at all. */
+@Composable
+internal fun MenuEditor() {
+    val cs = MaterialTheme.colorScheme
+    val tools = menuTools(null) {}
+    val rows = MenuLayout.rows.filter { it in tools }
+    val grid = MenuLayout.grid.filter { it in tools && it !in rows }
+    val rest = tools.keys.filter { it !in rows && it !in grid }
+    @Composable
+    fun line(id: String, at: Int, count: Int, buttons: @Composable () -> Unit) {
+        val tool = tools.getValue(id)
+        Surface(shape = segmentShape(at, count), color = cs.surfaceContainerHighest, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
+            Row(Modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                MIcon(tool.icon, null, Modifier.size(22.dp), tint = cs.primary)
+                Spacer(Modifier.width(14.dp))
+                Text(tool.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                buttons()
+            }
+        }
+    }
+    @Composable
+    fun list(ids: List<String>, save: (List<String>) -> Unit) {
+        ids.forEachIndexed { i, id ->
+            fun swap(j: Int) = save(ids.toMutableList().also { it[i] = ids[j]; it[j] = id })
+            line(id, i, ids.size) {
+                IconButton(onClick = { swap(i - 1) }, enabled = i > 0) { MIcon(Sym.KeyboardArrowUp, "Move up".t) }
+                IconButton(onClick = { swap(i + 1) }, enabled = i < ids.lastIndex) { MIcon(Sym.KeyboardArrowDown, "Move down".t) }
+                IconButton(onClick = { save(ids - id) }) { MIcon(Sym.Remove, "Take out of the menu".t) }
+            }
+        }
+        if (ids.isEmpty()) Text("Nothing here".t, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text(
+            "The four tiles at the top are changed in the menu itself: hold one. A tool that is a tile up there isn't shown again below.".t,
+            style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+        )
+        SectionLabel("List".t)
+        list(rows) { MenuLayout.rows = it }
+        SectionLabel("Under More".t)
+        list(grid) { MenuLayout.grid = it }
+        if (rest.isNotEmpty()) SectionLabel("Not in the menu".t)
+        rest.forEachIndexed { i, id ->
+            line(id, i, rest.size) {
+                androidx.compose.material3.TextButton(onClick = { MenuLayout.rows = rows + id; MenuLayout.grid = grid }) { Text("List".t) }
+                if (id != ZOOM) androidx.compose.material3.TextButton(onClick = { MenuLayout.grid = grid + id; MenuLayout.rows = rows }) { Text("More".t) }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
 
 private val DEFAULT_QUICK = listOf("summarize", "pin", "find", "share")
 private val DEFAULT_EXTRA = listOf("translate", "desktop", "reader", "history")
 
 private fun quickToolIds(known: Set<String>): List<String> {
-    val ids = Prefs.quickTools.split(',').filter { it in known }.distinct()
-    return if (ids.size == 4 || ids.size == 8) ids else DEFAULT_QUICK
+    val ids = (if (Prefs.quickTools.isBlank()) DEFAULT_QUICK else Prefs.quickTools.split(',')).filter { it in known }.distinct()
+    val size = if (ids.size > 4) 8 else 4
+    // A tool that went away (Summarize with AI off) leaves a gap that the next default fills.
+    return (ids + (DEFAULT_QUICK + "reader" + DEFAULT_EXTRA + known).filter { it in known && it != ZOOM }).distinct().take(size)
 }
 
 /** Picks the tool for one quick tile; a tool already elsewhere in the row trades places with it. */
@@ -314,7 +403,7 @@ private fun QuickToolDialog(tools: Map<String, QuickTool>, quick: List<String>, 
         title = { Text("Quick tile".t) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                tools.forEach { (id, tool) ->
+                tools.filterKeys { it != ZOOM }.forEach { (id, tool) ->
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).clickable {
                             val ids = quick.toMutableList()
@@ -336,7 +425,7 @@ private fun QuickToolDialog(tools: Map<String, QuickTool>, quick: List<String>, 
                 Spacer(Modifier.height(8.dp))
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).toggleable(quick.size == 8) { two ->
-                        save(if (two) quick + DEFAULT_EXTRA.filter { it !in quick }.plus(tools.keys.filter { it !in quick && it !in DEFAULT_EXTRA }).take(4) else quick.take(4))
+                        save(if (two) quick + DEFAULT_EXTRA.filter { it !in quick }.plus(tools.keys.filter { it !in quick && it !in DEFAULT_EXTRA && it != ZOOM }).take(4) else quick.take(4))
                         onDismiss()
                     }.padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,

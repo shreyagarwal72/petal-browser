@@ -65,7 +65,12 @@ object Prefs {
     // Appearance
     var themeMode by Pref("themeMode", 0)          // 0 system, 1 light, 2 dark
     var quickTools by Pref("quickTools", "")       // ids of the menu's top tiles (4 or 8), "" = the default four
-    var tabView by Pref("tabView", 0)              // tab switcher: 0 grid on wide screens and cards on phones, 1 cards, 2 grid
+    var menuRows by Pref("menuRows", "")           // ids of the menu's list rows, "" = the default ones, "-" = none
+    var menuGrid by Pref("menuGrid", "")           // ids of the tools under More, likewise
+    var tabView by Pref("tabView", 0)              // tab switcher: 0 grid on wide screens and cards on phones, 1 cards, 2 grid, 3 list
+    var tabGroups by Pref("tabGroups", false)      // tab switcher: tabs of one site together (grid and list)
+    var tabSwipe by Pref("tabSwipe", 0)            // swiping a tab sideways in the grid or list: 0 closes it, 1 switches Tabs / Private
+    var switcherBottom by Pref("switcherBottom", false) // tab switcher: Tabs / Private, spaces and search at the bottom, in thumb reach
     var autoKeyboard by Pref("autoKeyboard", true) // open Search and the keyboard when Ark starts with no tab
     var lockAfter by Pref("lockAfter", 0)          // app lock delay: 0 right away, 1 one minute, 2 five, 3 fifteen, 4 thirty
     var noScreenshots by Pref("noScreenshots", false) // FLAG_SECURE: no screenshots, recordings or screen sharing
@@ -88,6 +93,7 @@ object Prefs {
     var blankLogo by Pref("blankLogo", 0)          // the blank page's logo: 0 Ark Fling, 1 Ark Spin
     var homeMode by Pref("homeMode", 0)            // 0 Ark home, 1 blank (logo), 2 a page
     var homeUrl by Pref("homeUrl", "")
+    var homeBottom by Pref("homeBottom", false)    // pinned sites and the search field at the bottom of the home screen
     var homeWeather by Pref("homeWeather", true)
     var homeWiki by Pref("homeWiki", true)
     var homeHN by Pref("homeHN", true)
@@ -109,6 +115,8 @@ object Prefs {
     var forget by Pref("forget", false)            // fire mode: erase everything (but fireproofed sites) whenever Ark closes
     var fireAsk by Pref("fireAsk", true)           // offer to fireproof a site after signing in to it
     var appLock by Pref("appLock", false)          // fingerprint / face / screen lock to open Ark
+
+    var handover by Pref("handover", false)        // Menu > Lock tab: only the tab in front can be used until the owner unlocks Ark
 
     // Passwords & autofill
     var arkPasswords by Pref("arkPasswords", true)     // false: Ark's own password manager is off, another app (Bitwarden…) fills through Android autofill
@@ -138,6 +146,8 @@ object Prefs {
     var aiProvider by Pref("aiProvider", "pollinations") // see Ai.providers
     var aiModel by Pref("aiModel", "")              // blank: the provider's default model
     var aiBaseUrl by Pref("aiBaseUrl", "")          // "Other (OpenAI-compatible)" endpoint
+    var aiHidden by Pref("aiHidden", false)         // no AI anywhere: the Summarize and Browse for me buttons are gone
+    var siteFocus by Pref("siteFocus", "")          // parts of sites switched off in Site Settings (see SiteFocus)
     var browseForMe by Pref("browseForMe", true)    // "Browse for me" button in the search sheet
 
     // Tabs
@@ -157,7 +167,7 @@ object Prefs {
     /** Every setting with its type, for the encrypted backup. Secrets and bookkeeping stay on this phone. */
     fun exportAll(): JSONObject {
         val o = JSONObject()
-        val skip = setOf("geckoPrefsApplied", "updateLastCheck", "updateLastFailure", "adBlockChecked", "downloadsActive", "downloads", "askedNotifications", "tabs")
+        val skip = setOf("geckoPrefsApplied", "updateLastCheck", "updateLastFailure", "adBlockChecked", "downloadsActive", "downloads", "askedNotifications", "tabs", "handover")
         sp.all.forEach { (k, v) ->
             if (k in skip || k.startsWith("secret.")) return@forEach
             val t = when (v) { is Boolean -> "b"; is Int -> "i"; is Long -> "l"; is Float -> "f"; is String -> "s"; else -> return@forEach }
@@ -230,6 +240,9 @@ object Prefs {
             pins.add(Pin(url, title.ifBlank { url }, Spaces.current)); savePins(); true
         }
     }
+
+    /** A pin typed in by hand (the + next to the pinned sites). */
+    fun addPin(url: String, title: String) { if (!isPinned(url)) { pins.add(Pin(url, title, Spaces.current)); savePins() } }
 
     fun movePinsOutOf(space: Int) {
         for (i in pins.indices) if (pins[i].space == space) pins[i] = pins[i].copy(space = 0)

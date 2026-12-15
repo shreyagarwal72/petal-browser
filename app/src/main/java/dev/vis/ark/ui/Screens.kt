@@ -91,7 +91,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 
-enum class Screen { None, Settings, History, Downloads, Extensions, Passwords, Ai }
+enum class Screen { None, Settings, History, Downloads, Extensions, Saved, Passwords, Ai }
 
 @Composable
 fun FullScreen(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
@@ -152,6 +152,8 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
     var profilesDialog by remember { mutableStateOf(false) }
     var backupDialog by remember { mutableStateOf(false) }
     var appsDialog by remember { mutableStateOf(false) }
+    var menuDialog by remember { mutableStateOf(false) }
+    var gestureDialog by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
     fun apply() = Engine.applySettings()
     LaunchedEffect(Unit) { Engine.refreshExtensions() }
@@ -251,6 +253,12 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
                 }
             }
 
+            item { SectionLabel("Menu & gestures".t) }
+            item { ClickRow("Customise menu".t, "Move or remove anything in the menu".t, 0, 4) { menuDialog = true } }
+            item { ClickRow("Gestures".t, "What swiping the bottom bar and holding its buttons does".t, 1, 4) { gestureDialog = true } }
+            item { ChoiceGroup("Swipe a tab sideways in the tab switcher".t, listOf("Close it".t, "Tabs / Private".t), Prefs.tabSwipe, index = 2, count = 4) { Prefs.tabSwipe = it } }
+            item { ToggleRow("Tab switcher controls at the bottom".t, Prefs.switcherBottom, 3, 4, "Tabs, Private, spaces and search within reach of your thumb".t) { Prefs.switcherBottom = it } }
+
             item { SectionLabel("Search".t) }
             item { ClickRow("Search engine".t, Search.engine.name, 0, 2) { engineDialog = true } }
             item { ToggleRow("Search suggestions".t, Prefs.suggestions, 1, 2, "From DuckDuckGo autocomplete; never in private tabs".t) { Prefs.suggestions = it } }
@@ -277,13 +285,14 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
                 )
             }
             if (Prefs.homeMode == 0) {
-                item { ChoiceGroup("Clock".t, listOf("System".t, "12-hour".t, "24-hour".t), Prefs.clock, index = 0, count = 7) { Prefs.clock = it } }
-                item { ToggleRow("Weather".t, Prefs.homeWeather, 1, 7, "Open-Meteo, no account needed".t) { Prefs.homeWeather = it } }
-                item { TextRow("Weather city".t, Prefs.weatherCity, "Leave empty to use your location".t, 2, 7) { Prefs.weatherCity = it } }
-                item { ToggleRow("Fahrenheit".t, Prefs.fahrenheit, 3, 7) { Prefs.fahrenheit = it } }
-                item { ToggleRow("Wikipedia".t, Prefs.homeWiki, 4, 7, "Featured article, news, on this day".t) { Prefs.homeWiki = it } }
-                item { ToggleRow("Hacker News".t, Prefs.homeHN, 5, 7) { Prefs.homeHN = it } }
-                item { ToggleRow("Recently visited".t, Prefs.homeRecent, 6, 7) { Prefs.homeRecent = it } }
+                item { ChoiceGroup("Clock".t, listOf("System".t, "12-hour".t, "24-hour".t), Prefs.clock, index = 0, count = 8) { Prefs.clock = it } }
+                item { ToggleRow("Weather".t, Prefs.homeWeather, 1, 8, "Open-Meteo, no account needed".t) { Prefs.homeWeather = it } }
+                item { TextRow("Weather city".t, Prefs.weatherCity, "Leave empty to use your location".t, 2, 8) { Prefs.weatherCity = it } }
+                item { ToggleRow("Fahrenheit".t, Prefs.fahrenheit, 3, 8) { Prefs.fahrenheit = it } }
+                item { ToggleRow("Wikipedia".t, Prefs.homeWiki, 4, 8, "Featured article, news, on this day".t) { Prefs.homeWiki = it } }
+                item { ToggleRow("Hacker News".t, Prefs.homeHN, 5, 8) { Prefs.homeHN = it } }
+                item { ToggleRow("Recently visited".t, Prefs.homeRecent, 6, 8) { Prefs.homeRecent = it } }
+                item { ToggleRow("Pinned sites and search at the bottom".t, Prefs.homeBottom, 7, 8, "Within reach of your thumb, just above the bar".t) { Prefs.homeBottom = it } }
             }
             item { ToggleRow("Auto-open keyboard".t, Prefs.autoKeyboard, 0, 1, "Open Search and the keyboard when Ark starts. Off: just open the app and tap + to search.".t) { Prefs.autoKeyboard = it } }
 
@@ -292,7 +301,7 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
             item {
                 val ubo = Engine.adBlocker
                 ToggleRow(
-                    "Block ads".t, Prefs.adBlock && ubo?.metaData?.enabled != false, 0, if (adsOn) 2 else 1,
+                    "Block ads".t, Prefs.adBlock && ubo?.metaData?.enabled != false, 0, if (adsOn) 3 else 1,
                     when {
                         Engine.adBlockInstalling.value -> "Setting up uBlock Origin…".t
                         ubo != null -> "uBlock Origin %s · ads, trackers, malware & annoyances".t(ubo.metaData.version)
@@ -301,24 +310,34 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
                 ) { Engine.setAdBlock(activity, it) }
             }
             if (adsOn) item {
-                ClickRow("Filters & allowed sites".t, "Choose filter lists, allow ads on sites you support".t, 1, 2) {
+                ClickRow("Filters & allowed sites".t, "Choose filter lists, allow ads on sites you support".t, 1, 3) {
                     val url = Engine.adBlocker?.metaData?.optionsPageUrl
                     if (url != null) { Browser.newTab(url); onBack() } else Browser.host?.snack("Turn on the ad blocker first".t)
                 }
             }
 
+            if (adsOn) item {
+                ClickRow("Block cookie banners".t, "Opens uBlock Origin's cookie notice list. Tap Subscribe there once to turn it on.".t, 2, 3) {
+                    val url = Engine.cookieListPage()
+                    if (url != null) { Browser.newTab(url); onBack() } else Browser.host?.snack("Turn on the ad blocker first".t)
+                }
+            }
+
             item { SectionLabel("AI".t) }
-            item {
+            val aiOn = !Prefs.aiHidden && Prefs.aiSummary == 1
+            val aiRows = if (Prefs.aiHidden) 1 else if (aiOn) 4 else 2
+            item { ToggleRow("Show AI features".t, !Prefs.aiHidden, 0, aiRows, "Off: Summarize and Browse for me are gone from Ark altogether".t) { Prefs.aiHidden = !it } }
+            if (!Prefs.aiHidden) item {
                 ToggleRow(
-                    "AI answers & summaries".t, Prefs.aiSummary == 1, 0, if (Prefs.aiSummary == 1) 3 else 1,
+                    "AI answers & summaries".t, Prefs.aiSummary == 1, 1, aiRows,
                     "Sends a page's text to your AI provider when you tap Summarize or Browse for me. Off: summaries are made on your device. Never used in private tabs.".t,
                 ) { Prefs.aiSummary = if (it) 1 else 2 }
             }
-            if (Prefs.aiSummary == 1) item {
+            if (aiOn) item {
                 val p = dev.vis.ark.browser.Ai.provider
-                ClickRow("AI provider".t, if (p.id == "pollinations") "Free, no account · Pollinations".t else "${p.name} · ${dev.vis.ark.browser.Ai.model}" + if (!dev.vis.ark.browser.Ai.ready()) " · needs setup".t else "", 1, 3) { onOpen(Screen.Ai) }
+                ClickRow("AI provider".t, if (p.id == "pollinations") "Free, no account · Pollinations".t else "${p.name} · ${dev.vis.ark.browser.Ai.model}" + if (!dev.vis.ark.browser.Ai.ready()) " · needs setup".t else "", 2, aiRows) { onOpen(Screen.Ai) }
             }
-            if (Prefs.aiSummary == 1) item { ToggleRow("Browse for me".t, Prefs.browseForMe, 2, 3, "A button in search that reads the top results and answers with sources".t) { Prefs.browseForMe = it } }
+            if (aiOn) item { ToggleRow("Browse for me".t, Prefs.browseForMe, 3, aiRows, "A button in search that reads the top results and answers with sources".t) { Prefs.browseForMe = it } }
 
             item { SectionLabel("Privacy & security".t) }
             item { ChoiceGroup("Tracking protection".t, listOf("Off".t, "Standard".t, "Strict".t), Prefs.etp, index = 0, count = 6) { Prefs.etp = it; apply() } }
@@ -405,22 +424,26 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
 
             item { SectionLabel("Your stuff".t) }
             item {
+                dev.vis.ark.data.Saved.load()
+                ClickRow("Bookmarks & reading list".t, "%s saved".t(dev.vis.ark.data.Saved.list.size), 0, 6) { onOpen(Screen.Saved) }
+            }
+            item {
                 val n = dev.vis.ark.data.Vault.logins.size
-                ClickRow("Passwords, passkeys & autofill".t, if (n == 0) "Save passwords, cards and addresses · passkeys".t else if (n == 1) "1 saved password · passkeys · cards · addresses".t else "%s saved passwords · passkeys · cards · addresses".t(n), 0, 5) { onOpen(Screen.Passwords) }
+                ClickRow("Passwords, passkeys & autofill".t, if (n == 0) "Save passwords, cards and addresses · passkeys".t else if (n == 1) "1 saved password · passkeys · cards · addresses".t else "%s saved passwords · passkeys · cards · addresses".t(n), 1, 6) { onOpen(Screen.Passwords) }
             }
             item {
                 // Counted off the main thread: a long history made opening Settings stutter.
                 var pages by remember { mutableStateOf<Int?>(null) }
                 val hv = HistoryStore.version.intValue
                 LaunchedEffect(hv) { pages = withContext(Dispatchers.IO) { runCatching { HistoryStore.count() }.getOrDefault(0) } }
-                ClickRow("History".t, pages?.let { "%s pages".t(it) } ?: "Pages you've visited".t, 1, 5) { onOpen(Screen.History) }
+                ClickRow("History".t, pages?.let { "%s pages".t(it) } ?: "Pages you've visited".t, 2, 6) { onOpen(Screen.History) }
             }
-            item { ClickRow("Downloads".t, "%s files".t(Downloads.all().size), 2, 5) { onOpen(Screen.Downloads) } }
-            item { ClickRow("Add-ons".t, "%s installed · uBlock Origin, Dark Reader…".t(Engine.extensions.size), 3, 5) { onOpen(Screen.Extensions) } }
+            item { ClickRow("Downloads".t, "%s files".t(Downloads.all().size), 3, 6) { onOpen(Screen.Downloads) } }
+            item { ClickRow("Add-ons".t, "%s installed · uBlock Origin, Dark Reader…".t(Engine.extensions.size), 4, 6) { onOpen(Screen.Extensions) } }
             item {
                 dev.vis.ark.browser.WebApps.load()
                 val n = dev.vis.ark.browser.WebApps.apps.size
-                ClickRow("Installed web apps".t, if (n == 0) "Install a site from the menu when it offers an app".t else "%s installed".t(n), 4, 5) { appsDialog = true }
+                ClickRow("Installed web apps".t, if (n == 0) "Install a site from the menu when it offers an app".t else "%s installed".t(n), 5, 6) { appsDialog = true }
             }
 
             item { SectionLabel("Backup".t) }
@@ -542,6 +565,45 @@ fun SettingsScreen(activity: MainActivity, onBack: () -> Unit, onOpen: (Screen) 
         confirmButton = { TextButton({ dohDialog = false }) { Text("Done".t) } },
     )
 
+    if (menuDialog) PageDialog(
+        onDismissRequest = { menuDialog = false },
+        title = { Text("Customise menu".t) },
+        text = { MenuEditor() },
+        confirmButton = { TextButton({ menuDialog = false }) { Text("Done".t) } },
+        dismissButton = { TextButton({ Prefs.menuRows = ""; Prefs.menuGrid = ""; Prefs.quickTools = "" }) { Text("Reset".t) } },
+    )
+    if (gestureDialog) PageDialog(
+        onDismissRequest = { gestureDialog = false },
+        title = { Text("Gestures".t) },
+        text = {
+            val slots = dev.vis.ark.data.Gestures.Slot.entries
+            var picking by remember { mutableStateOf<dev.vis.ark.data.Gestures.Slot?>(null) }
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                slots.forEachIndexed { i, s ->
+                    ClickRow(s.label(), dev.vis.ark.data.Gestures.label(dev.vis.ark.data.Gestures.of(s)), i, slots.size) { picking = s }
+                }
+            }
+            picking?.let { s ->
+                AlertDialog(
+                    onDismissRequest = { picking = null },
+                    title = { Text(s.label()) },
+                    text = {
+                        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                            dev.vis.ark.data.Gestures.actions.forEach { a ->
+                                val on = dev.vis.ark.data.Gestures.of(s) == a
+                                Row(Modifier.fillMaxWidth().clip(CircleShape).selectable(selected = on, role = androidx.compose.ui.semantics.Role.RadioButton) { dev.vis.ark.data.Gestures.set(s, a); picking = null }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(on, null); Spacer(Modifier.width(10.dp)); Text(dev.vis.ark.data.Gestures.label(a))
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton({ picking = null }) { Text("Cancel".t) } },
+                )
+            }
+        },
+        confirmButton = { TextButton({ gestureDialog = false }) { Text("Done".t) } },
+        dismissButton = { TextButton({ dev.vis.ark.data.Gestures.reset() }) { Text("Reset".t) } },
+    )
     if (backupDialog) BackupDialog(activity) { backupDialog = false }
     if (appsDialog) AlertDialog(
         onDismissRequest = { appsDialog = false },
@@ -1498,6 +1560,10 @@ fun ExtensionsScreen(onBack: () -> Unit) {
                     trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { MIcon(Sym.Close, "Clear".t) } },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 )
+            }
+            // Userscripts run through an add-on, as in desktop Firefox.
+            if (query.isBlank() && Engine.extensions.none { it.metaData.name.orEmpty().contains("monkey", true) }) item {
+                TextButton(onClick = { query = "Violentmonkey" }) { Text("Run userscripts with Violentmonkey".t) }
             }
             val list = found
             when {

@@ -102,10 +102,11 @@ fun HomeScreen(activity: MainActivity, onSearch: () -> Unit) {
     LaunchedEffect(Unit) { while (true) { now = LocalDateTime.now(); delay(15_000) } }
     val greeting = when (now.hour) { in 5..11 -> "Good morning".t; in 12..17 -> "Good afternoon".t; in 18..22 -> "Good evening".t; else -> "Good night".t }
 
+    Column(Modifier.fillMaxSize().background(cs.surface)) {
     Column(
         Modifier
-            .fillMaxSize()
-            .background(cs.surface)
+            .fillMaxWidth()
+            .weight(1f)
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))
@@ -135,40 +136,11 @@ fun HomeScreen(activity: MainActivity, onSearch: () -> Unit) {
         )
         Spacer(Modifier.height(16.dp))
 
-        // Search pill
-        Surface(onClick = onSearch, shape = CircleShape, color = cs.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-            Row(Modifier.padding(start = 22.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                MIcon(Sym.Search, null, tint = cs.onSurfaceVariant)
-                Spacer(Modifier.width(14.dp))
-                Text("Search or type a URL".t, style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
-                androidx.compose.material3.IconButton(onClick = { activity.voice { Browser.open(it, inNewTab = true) } }) { MIcon(Sym.Mic, "Voice search".t, tint = cs.onSurfaceVariant) }
-            }
-        }
+        if (!Prefs.homeBottom) HomeSearch(activity, onSearch)
 
         if (updatePending()) UpdateCard(onOpenPage = { Browser.open(it, inNewTab = true) }, modifier = Modifier.padding(top = 16.dp))
 
-        // Pinned sites with expressive shapes
-        val pins = Prefs.visiblePins()
-        if (pins.isNotEmpty()) {
-            SectionLabel("Pinned".t)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(14.dp), maxItemsInEachRow = 4, modifier = Modifier.fillMaxWidth()) {
-                pins.forEachIndexed { i, pin ->
-                    val host = android.net.Uri.parse(pin.url).host?.removePrefix("www.") ?: ""
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).combinedClickable(
-                            onClick = { Browser.newTab(pin.url) },
-                            onLongClick = { Prefs.removePin(pin); Browser.host?.snack("Unpinned %s".t(pin.title)) },
-                        ).padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Favicon(Net.faviconFor(host), host, 52.dp, shape = shapes[i % shapes.size].toShape(), container = if (i % 2 == 0) cs.primaryContainer else cs.tertiaryContainer)
-                        Spacer(Modifier.height(8.dp))
-                        Text(pin.title, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                repeat((4 - pins.size % 4) % 4) { Spacer(Modifier.weight(1f)) }
-            }
-        }
+        if (!Prefs.homeBottom) { SectionLabel("Pinned".t); HomePins() }
 
         if (Prefs.homeWeather) WeatherCard(activity)
         if (Prefs.homeWiki) WikiCards()
@@ -181,6 +153,93 @@ fun HomeScreen(activity: MainActivity, onSearch: () -> Unit) {
             modifier = Modifier.padding(top = 28.dp, bottom = 36.dp),
         )
     }
+        // Settings › Home: pinned sites and search stay in reach of a thumb, just above the bar.
+        if (Prefs.homeBottom) Column(
+            Modifier
+                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp),
+        ) {
+            Box(Modifier.heightIn(max = 208.dp).verticalScroll(rememberScrollState())) { HomePins() }
+            Spacer(Modifier.height(10.dp))
+            HomeSearch(activity, onSearch)
+        }
+    }
+}
+
+/** The search field on the home screen. */
+@Composable
+private fun HomeSearch(activity: MainActivity, onSearch: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Surface(onClick = onSearch, shape = CircleShape, color = cs.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+        Row(Modifier.padding(start = 22.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            MIcon(Sym.Search, null, tint = cs.onSurfaceVariant)
+            Spacer(Modifier.width(14.dp))
+            Text("Search or type a URL".t, style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+            androidx.compose.material3.IconButton(onClick = { activity.voice { Browser.open(it, inNewTab = true) } }) { MIcon(Sym.Mic, "Voice search".t, tint = cs.onSurfaceVariant) }
+        }
+    }
+}
+
+/** Pinned sites with expressive shapes, and a + to pin any address. */
+@Composable
+private fun HomePins() {
+    val cs = MaterialTheme.colorScheme
+    val pins = Prefs.visiblePins()
+    var adding by remember { mutableStateOf(false) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(14.dp), maxItemsInEachRow = 4, modifier = Modifier.fillMaxWidth()) {
+        pins.forEachIndexed { i, pin ->
+            val host = android.net.Uri.parse(pin.url).host?.removePrefix("www.") ?: ""
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).combinedClickable(
+                    onClick = { Browser.newTab(pin.url) },
+                    onLongClick = { Prefs.removePin(pin); Browser.host?.snack("Unpinned %s".t(pin.title)) },
+                ).padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Favicon(Net.faviconFor(host), host, 52.dp, shape = shapes[i % shapes.size].toShape(), container = if (i % 2 == 0) cs.primaryContainer else cs.tertiaryContainer)
+                Spacer(Modifier.height(8.dp))
+                Text(pin.title, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Column(
+            Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable { adding = true }.padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(52.dp).clip(CircleShape).background(cs.surfaceContainerHigh), contentAlignment = Alignment.Center) { MIcon(Sym.Add, null, tint = cs.onSurfaceVariant) }
+            Spacer(Modifier.height(8.dp))
+            Text("Add".t, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
+        repeat((4 - (pins.size + 1) % 4) % 4) { Spacer(Modifier.weight(1f)) }
+    }
+    if (adding) AddPinDialog { adding = false }
+}
+
+@Composable
+private fun AddPinDialog(onDone: () -> Unit) {
+    var url by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    val ok = dev.vis.ark.browser.Search.isUrlLike(url.trim())
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text("Pin a site".t) },
+        text = {
+            Column {
+                androidx.compose.material3.OutlinedTextField(
+                    url, { url = it }, label = { Text("Address".t) }, placeholder = { Text("example.com") }, singleLine = true, shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri), modifier = Modifier.fillMaxWidth(),
+                )
+                androidx.compose.material3.OutlinedTextField(name, { name = it }, label = { Text("Name".t) }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(enabled = ok, onClick = {
+                val full = dev.vis.ark.browser.Search.resolve(url.trim())
+                Prefs.addPin(full, name.trim().ifBlank { android.net.Uri.parse(full).host?.removePrefix("www.") ?: full })
+                onDone()
+            }) { Text("Pin".t) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("Cancel".t) } },
+    )
 }
 
 @Composable

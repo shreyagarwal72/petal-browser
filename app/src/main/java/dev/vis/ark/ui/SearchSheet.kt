@@ -130,7 +130,7 @@ fun SearchSheetContent(
     }
 
     // "Browse for me" next to searches: not for addresses, not in private mode, and only when turned on.
-    val canBrowse = !private && Prefs.browseForMe && Prefs.aiSummary != 2
+    val canBrowse = !private && !Prefs.aiHidden && Prefs.browseForMe && Prefs.aiSummary != 2
     fun go(text: String) {
         if (text.isBlank()) return
         Browser.open(text, inNewTab = newTab, private = private)
@@ -209,6 +209,7 @@ fun SearchSheetContent(
     } else {
         Spacer(Modifier.height(10.dp))
         val openTabs = Browser.tabs.filter { (it.title.contains(q, true) || it.url.contains(q, true)) && it.id != Browser.currentId && it.private == private }.take(3)
+        val marks = remember(q) { dev.vis.ark.data.Saved.search(q, 3) }
         LazyColumn(Modifier.heightIn(max = 380.dp)) {
             if (completing) item {
                 SuggestionRow(Sym.Public, Search.resolve(value.text), "Go to site".t, onClick = { go(value.text) })
@@ -223,7 +224,10 @@ fun SearchSheetContent(
             items(openTabs, key = { "t" + it.id }) { t ->
                 SuggestionRow(Sym.Tab, t.displayTitle, "Switch to tab · %s".t(t.host), onClick = { Browser.select(t); onDone() })
             }
-            items(local, key = { "h" + it.url }) { h ->
+            items(marks, key = { "b" + it.url }) { b ->
+                SuggestionRow(Sym.Bookmark, b.title, b.url, onClick = { go(b.url) })
+            }
+            items(local.filter { h -> marks.none { it.url == h.url } }, key = { "h" + it.url }) { h ->
                 SuggestionRow(Sym.History, h.title.ifBlank { h.url }, h.url, onClick = { go(h.url) })
             }
             items(remote, key = { "s$it" }) { s ->

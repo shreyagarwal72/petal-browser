@@ -75,6 +75,9 @@ class Tab(
     /** The space this tab belongs to (0: none). */
     var space by mutableIntStateOf(0)
 
+    /** Pinned in the tab switcher: first in line, and left alone by Clear and by closing unused tabs. */
+    var pinned by mutableStateOf(false)
+
     /**
      * The page has reported a real address since its session was created. Until then Gecko's own empty first
      * document ("about:blank") must not replace the address the tab is on its way to.

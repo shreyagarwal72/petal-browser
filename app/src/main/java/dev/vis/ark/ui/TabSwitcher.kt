@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -76,7 +78,9 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
     var privateMode by rememberSaveable { mutableStateOf(Browser.current?.private == true) }
     val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
     // Remembered between visits; until the user picks one, tablets get the grid and phones the cards.
-    val grid = when (dev.vis.ark.data.Prefs.tabView) { 1 -> false; 2 -> true; else -> screenW >= 600 }
+    val view = dev.vis.ark.data.Prefs.tabView.let { if (it in 1..3) it else if (screenW >= 600) 2 else 1 }
+    val byList = view == 3
+    val grid = view != 1
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     val needle = query.trim()
@@ -84,7 +88,42 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
     var editing by remember { mutableStateOf<dev.vis.ark.data.Spaces.Space?>(null) }
     var creating by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf<Tab?>(null) }
+    var held by remember { mutableStateOf<Tab?>(null) }
+    var viewMenu by remember { mutableStateOf(false) }
     val list = Browser.visibleTabs(privateMode).filter { !searching || needle.isEmpty() || it.title.contains(needle, true) || it.url.contains(needle, true) }
+
+    // Tabs / Private, search and spaces: at the top, or (a setting) at the bottom, above the new-tab button.
+    val bottom = dev.vis.ark.data.Prefs.switcherBottom
+    val controls: @Composable () -> Unit = {
+        // Header: Tabs / Private toggle group
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
+                val normalCount = Browser.tabs.count { !it.private }
+                val privCount = Browser.tabs.count { it.private }
+                ToggleButton(checked = !privateMode, onCheckedChange = { privateMode = false }, shapes = androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()) {
+                    Text("Tabs · %s".t(normalCount))
+                }
+                ToggleButton(checked = privateMode, onCheckedChange = { privateMode = true }, shapes = androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()) {
+                    Text("Private · %s".t(privCount))
+                }
+            }
+            // Reopen the tab closed last (the full list is in History).
+            if (!privateMode && Browser.closed.isNotEmpty()) IconButton(onClick = { Browser.reopenLast(); onClose() }) { MIcon(Sym.History, "Reopen closed tab".t) }
+            IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { MIcon(if (searching) Sym.Close else Sym.Search, if (searching) "Stop searching tabs".t else "Search tabs".t) }
+            IconButton(onClick = onSettings) { MIcon(Sym.Settings, "Settings".t) }
+        }
+        if (searching) {
+            val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+            androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+            androidx.compose.material3.OutlinedTextField(
+                query, { query = it }, placeholder = { Text("Search open tabs".t) }, singleLine = true, shape = CircleShape,
+                leadingIcon = { MIcon(Sym.Search, null) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).focusRequester(focus),
+            )
+        }
+
+        if (!privateMode) SpacesRow(onCreate = { creating = true }, onEdit = { editing = it })
+    }
 
     Box(
         Modifier
@@ -101,35 +140,8 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
             )
             .clickable(interactionSource = null, indication = null) {}
     ) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            // Header: Tabs / Private toggle group
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                    val normalCount = Browser.tabs.count { !it.private }
-                    val privCount = Browser.tabs.count { it.private }
-                    ToggleButton(checked = !privateMode, onCheckedChange = { privateMode = false }, shapes = androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()) {
-                        Text("Tabs · %s".t(normalCount))
-                    }
-                    ToggleButton(checked = privateMode, onCheckedChange = { privateMode = true }, shapes = androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()) {
-                        Text("Private · %s".t(privCount))
-                    }
-                }
-                // Reopen the tab closed last (the full list is in History).
-                if (!privateMode && Browser.closed.isNotEmpty()) IconButton(onClick = { Browser.reopenLast(); onClose() }) { MIcon(Sym.History, "Reopen closed tab".t) }
-                IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { MIcon(if (searching) Sym.Close else Sym.Search, if (searching) "Stop searching tabs".t else "Search tabs".t) }
-                IconButton(onClick = onSettings) { MIcon(Sym.Settings, "Settings".t) }
-            }
-            if (searching) {
-                val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-                androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-                androidx.compose.material3.OutlinedTextField(
-                    query, { query = it }, placeholder = { Text("Search open tabs".t) }, singleLine = true, shape = CircleShape,
-                    leadingIcon = { MIcon(Sym.Search, null) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).focusRequester(focus),
-                )
-            }
-
-            if (!privateMode) SpacesRow(onCreate = { creating = true }, onEdit = { editing = it })
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().then(if (bottom && searching) Modifier.imePadding() else Modifier)) {
+            if (!bottom) controls()
 
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (list.isEmpty()) {
@@ -144,12 +156,24 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                         Text(if (nothingFound) "Try a word from its title or address".t else "Tap + to start browsing".t, color = cs.onSurfaceVariant)
                     }
                 } else if (grid || searching) {
+                    // One site's tabs together, each group under its name.
+                    val groups = if (dev.vis.ark.data.Prefs.tabGroups) list.groupBy { siteName(it) }.toList().sortedByDescending { it.second.size > 1 } else listOf("" to list)
                     LazyVerticalGrid(
-                        GridCells.Adaptive(160.dp), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+                        if (byList) GridCells.Adaptive(320.dp) else GridCells.Adaptive(160.dp), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(if (byList) 4.dp else 16.dp),
                     ) {
-                        items(list, key = { it.id }) { t ->
-                            TabCard(t, compact = true, onOpen = { Browser.select(t); onClose() }, onCloseTab = { Browser.close(t) }, onSpace = { moving = t })
+                        groups.forEach { (site, tabs) ->
+                            if (site.isNotEmpty()) item(key = "g$site", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                                Row(Modifier.padding(start = 4.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("$site · ${tabs.size}", style = MaterialTheme.typography.titleSmall, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                }
+                            }
+                            items(tabs, key = { it.id }) { t ->
+                                val open = { Browser.select(t); onClose() }
+                                val flip = { privateMode = !privateMode }
+                                if (byList) TabRow(t, open, { Browser.close(t) }, onHold = { held = t }, onFlip = flip)
+                                else TabCard(t, compact = true, onOpen = open, onCloseTab = { Browser.close(t) }, onSpace = { moving = t }, onHold = { held = t }, onFlip = flip)
+                            }
                         }
                     }
                 } else {
@@ -177,11 +201,13 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                             },
                             contentAlignment = Alignment.Center,
                         ) {
-                            TabCard(t, compact = false, onOpen = { Browser.select(t); onClose() }, onCloseTab = { Browser.close(t) }, onSpace = { moving = t })
+                            TabCard(t, compact = false, onOpen = { Browser.select(t); onClose() }, onCloseTab = { Browser.close(t) }, onSpace = { moving = t }, onHold = { held = t })
                         }
                     }
                 }
             }
+
+            if (bottom) controls()
 
             // Bottom bar: view mode · new tab · clear all (Arc's switcher layout)
             Row(
@@ -189,8 +215,27 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    IconButton(onClick = { dev.vis.ark.data.Prefs.tabView = if (grid) 1 else 2 }, modifier = Modifier.size(56.dp)) {
-                        MIcon(if (grid) Sym.ViewCarousel else Sym.GridView, if (grid) "Card view".t else "Grid view".t, Modifier.size(28.dp))
+                    IconButton(onClick = { viewMenu = true }, modifier = Modifier.size(56.dp)) {
+                        MIcon(when (view) { 1 -> Sym.ViewCarousel; 2 -> Sym.GridView; else -> Sym.ViewList }, "How tabs are shown".t, Modifier.size(28.dp))
+                    }
+                    androidx.compose.material3.DropdownMenu(viewMenu, { viewMenu = false }, shape = RoundedCornerShape(rd(20.dp))) {
+                        listOf(Triple(1, Sym.ViewCarousel, "Cards".t), Triple(2, Sym.GridView, "Grid".t), Triple(3, Sym.ViewList, "List".t)).forEach { (id, icon, name) ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                { Text(name) }, { dev.vis.ark.data.Prefs.tabView = id; viewMenu = false }, leadingIcon = { MIcon(icon, null) },
+                                trailingIcon = if (view == id) ({ MIcon(Sym.Check, "Selected".t) }) else null,
+                            )
+                        }
+                        val together = dev.vis.ark.data.Prefs.tabGroups
+                        androidx.compose.material3.DropdownMenuItem(
+                            { Text("Group by site".t) },
+                            {
+                                dev.vis.ark.data.Prefs.tabGroups = !together
+                                // Cards are one long row, with no place for groups.
+                                if (!together && !grid) dev.vis.ark.data.Prefs.tabView = 2
+                                viewMenu = false
+                            },
+                            leadingIcon = { MIcon(Sym.Public, null) }, trailingIcon = if (together && grid) ({ MIcon(Sym.Check, "Selected".t) }) else null,
+                        )
                     }
                 }
                 Surface(onClick = { onNewTab(privateMode) }, shape = CircleShape, color = cs.surfaceContainerHighest, modifier = Modifier.width(118.dp).height(58.dp)) {
@@ -198,10 +243,9 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     androidx.compose.material3.TextButton(
-                        enabled = list.isNotEmpty(),
-                        onClick = {
-                            Browser.closeAll(privateMode)
-                        },
+                        // What's on screen, and nothing else: not the tabs of other spaces, and not the pinned ones.
+                        enabled = list.any { !it.pinned },
+                        onClick = { Browser.closeMany(list.filter { !it.pinned }) },
                     ) { Text("Clear".t, style = MaterialTheme.typography.titleMedium) }
                 }
             }
@@ -210,6 +254,7 @@ fun TabSwitcher(onClose: () -> Unit, onNewTab: (Boolean) -> Unit, onSettings: ()
     if (creating) SpaceDialog(null) { creating = false }
     editing?.let { sp -> SpaceDialog(sp) { editing = null } }
     moving?.let { t -> MoveToSpaceDialog(t) { moving = null } }
+    held?.let { t -> TabActions(t, list, onMove = { moving = t }) { held = null } }
 }
 
 /** "All" plus each space, and + while there's room for another. Hold a space to edit it. */
@@ -321,7 +366,7 @@ private fun MoveToSpaceDialog(t: Tab, onDone: () -> Unit) {
 }
 
 @Composable
-private fun TabCard(t: Tab, compact: Boolean, onOpen: () -> Unit, onCloseTab: () -> Unit, onSpace: () -> Unit = {}) {
+private fun TabCard(t: Tab, compact: Boolean, onOpen: () -> Unit, onCloseTab: () -> Unit, onSpace: () -> Unit = {}, onHold: () -> Unit = {}, onFlip: () -> Unit = {}) {
     val cs = MaterialTheme.colorScheme
     val drag = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -335,7 +380,8 @@ private fun TabCard(t: Tab, compact: Boolean, onOpen: () -> Unit, onCloseTab: ()
                 if (compact) detectHorizontalDragGestures(
                     onDragEnd = {
                         scope.launch {
-                            if (drag.value.absoluteValue > 200f) { drag.animateTo(2200f * kotlin.math.sign(drag.value), motion.fastSpatialSpec()); onCloseTab() }
+                            if (drag.value.absoluteValue > 200f && dev.vis.ark.data.Prefs.tabSwipe == 1) { onFlip(); drag.animateTo(0f, motion.defaultSpatialSpec()) }
+                            else if (drag.value.absoluteValue > 200f) { drag.animateTo(2200f * kotlin.math.sign(drag.value), motion.fastSpatialSpec()); onCloseTab() }
                             else drag.animateTo(0f, motion.defaultSpatialSpec())
                         }
                     },
@@ -358,6 +404,7 @@ private fun TabCard(t: Tab, compact: Boolean, onOpen: () -> Unit, onCloseTab: ()
                 t.displayTitle, style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleLarge,
                 color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
+            if (t.pinned) MIcon(Sym.PushPin, "Pinned".t, Modifier.padding(horizontal = 4.dp).size(if (compact) 15.dp else 18.dp), tint = cs.primary)
             // Its space (tap to move it); only once there are spaces, never on private tabs.
             if (!t.private && dev.vis.ark.data.Spaces.list.isNotEmpty()) {
                 val sp = dev.vis.ark.data.Spaces.byId(t.space)
@@ -376,9 +423,9 @@ private fun TabCard(t: Tab, compact: Boolean, onOpen: () -> Unit, onCloseTab: ()
         }
         val shape = RoundedCornerShape(rd(if (compact) 24.dp else 40.dp))
         Surface(
-            onClick = onOpen, shape = shape, color = cs.surfaceContainerHigh,
+            shape = shape, color = cs.surfaceContainerHigh,
             border = if (t.id == Browser.currentId) androidx.compose.foundation.BorderStroke(3.dp, cs.primary) else null,
-            modifier = Modifier.fillMaxWidth().aspectRatio(if (compact) 0.72f else 0.6f).semantics {
+            modifier = Modifier.fillMaxWidth().aspectRatio(if (compact) 0.72f else 0.6f).clip(shape).holdable(onOpen, onHold).semantics {
                 contentDescription = "Open ".t + t.displayTitle
                 customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction("Close tab".t) { onCloseTab(); true })
             },
@@ -400,4 +447,99 @@ private fun TabCard(t: Tab, compact: Boolean, onOpen: () -> Unit, onCloseTab: ()
             }
         }
     }
+}
+
+/** The name tabs are grouped under: the site they're on. */
+private fun siteName(t: Tab): String = dev.vis.ark.browser.Fire.siteOf(t.url).ifBlank { t.displayTitle }
+
+@Composable
+private fun Modifier.holdable(onClick: () -> Unit, onHold: () -> Unit): Modifier {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    return combinedClickable(
+        onClick = onClick, onLongClickLabel = "Tab options".t,
+        onLongClick = { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onHold() },
+    )
+}
+
+/** A tab as one line: the list view, for many tabs at a glance. */
+@Composable
+private fun TabRow(t: Tab, onOpen: () -> Unit, onCloseTab: () -> Unit, onHold: () -> Unit, onFlip: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val drag = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val motion = MaterialTheme.motionScheme
+    val shape = RoundedCornerShape(rd(20.dp))
+    val here = t.id == Browser.currentId
+    Row(
+        Modifier
+            .offset { IntOffset(drag.value.roundToInt(), 0) }
+            .graphicsLayer { alpha = 1f - (drag.value.absoluteValue / 900f).coerceIn(0f, 0.8f) }
+            .pointerInput(t.id) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        scope.launch {
+                            val far = drag.value.absoluteValue > 200f
+                            if (far && dev.vis.ark.data.Prefs.tabSwipe == 1) { onFlip(); drag.animateTo(0f, motion.defaultSpatialSpec()) }
+                            else if (far) { drag.animateTo(2200f * kotlin.math.sign(drag.value), motion.fastSpatialSpec()); onCloseTab() }
+                            else drag.animateTo(0f, motion.defaultSpatialSpec())
+                        }
+                    },
+                ) { change, dx -> change.consume(); scope.launch { drag.snapTo(drag.value + dx) } }
+            }
+            .fillMaxWidth().clip(shape).background(if (here) cs.primaryContainer else cs.surfaceContainerHigh)
+            .holdable(onOpen, onHold).heightIn(min = 64.dp).padding(start = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Favicon(t.favicon, t.host, 34.dp, container = cs.surfaceContainerHighest)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t.displayTitle, style = MaterialTheme.typography.titleSmall, color = if (here) cs.onPrimaryContainer else cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t.host, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (t.pinned) MIcon(Sym.PushPin, "Pinned".t, Modifier.padding(start = 6.dp).size(16.dp), tint = cs.primary)
+        dev.vis.ark.data.Spaces.byId(t.space)?.takeIf { !t.private }?.let { sp ->
+            if (sp.emoji.isNotBlank()) Text(sp.emoji, Modifier.padding(start = 6.dp))
+            else Box(Modifier.padding(start = 6.dp).size(12.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(sp.color)))
+        }
+        if (t.asleep) MIcon(Sym.Bedtime, "Asleep".t, Modifier.padding(start = 6.dp).size(16.dp), tint = cs.onSurfaceVariant)
+        IconButton(onClick = onCloseTab) { MIcon(Sym.Close, "Close tab".t, Modifier.size(20.dp), tint = cs.onSurfaceVariant) }
+    }
+}
+
+/** Holding a tab: pin it, save it, move it, or close several at once. [shown] is what the switcher is showing. */
+@Composable
+private fun TabActions(t: Tab, shown: List<Tab>, onMove: () -> Unit, onDone: () -> Unit) {
+    val site = siteName(t)
+    val same = shown.filter { siteName(it) == site }
+    val others = shown.filter { it !== t && !it.pinned }
+    val web = t.url.startsWith("http")
+    val rows = buildList<Triple<String, String, () -> Unit>> {
+        add(Triple(Sym.PushPin, if (t.pinned) "Unpin tab".t else "Pin tab".t) { t.pinned = !t.pinned; Browser.save() })
+        if (web) {
+            val marked = dev.vis.ark.data.Saved.find(t.url, false) != null
+            val listed = dev.vis.ark.data.Saved.find(t.url, true) != null
+            add(Triple(Sym.Bookmark, if (marked) "Remove bookmark".t else "Add to bookmarks".t) { dev.vis.ark.data.Saved.toggle(t.url, t.displayTitle, false) })
+            add(Triple(Sym.Schedule, if (listed) "Remove from reading list".t else "Add to reading list".t) { dev.vis.ark.data.Saved.toggle(t.url, t.displayTitle, true) })
+        }
+        if (!t.private && dev.vis.ark.data.Spaces.list.isNotEmpty()) add(Triple(Sym.Workspaces, "Move to space".t) { onMove() })
+        add(Triple(Sym.ContentCopy, "Duplicate".t) { Browser.duplicate(t) })
+        if (same.size > 1) add(Triple(Sym.Close, "Close %s tabs from %s".t(same.size, site)) { Browser.closeMany(same) })
+        if (others.isNotEmpty()) add(Triple(Sym.DeleteSweep, "Close other tabs".t) { Browser.closeMany(others) })
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(t.displayTitle, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column {
+                rows.forEach { (icon, label, run) ->
+                    Row(Modifier.fillMaxWidth().clip(CircleShape).clickable { run(); onDone() }.heightIn(min = 52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        MIcon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(16.dp))
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("Cancel".t) } },
+    )
 }

@@ -83,4 +83,8 @@ object Sym {
     const val AccountCircle = "\uF20B" // account_circle
     const val Visibility = "\uE8F4" // visibility
     const val VisibilityHidden = "\uE8F5" // visibility_off
+    const val Bookmark = "\uE8E7" // bookmark
+    const val ViewList = "\uE8EF" // view_list
+    const val DarkMode = "\uE51C" // dark_mode
+    const val Logout = "\uE9BA" // logout
 }

@@ -128,6 +128,23 @@ class MainActivity : ComponentActivity(), Host {
             .onSuccess { snack("Backup saved. Keep the password safe: it can't be recovered.".t) }
             .onFailure { snack("Couldn't save the backup".t) }
     }
+    /** Saves a text file where the user picks (the bookmarks export). */
+    fun saveTextFile(name: String, mime: String, text: String, done: String) {
+        textToSave = text to done
+        ownSheetOpen = true
+        val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime).putExtra(Intent.EXTRA_TITLE, name)
+        runCatching { textSaveLauncher.launch(i) }.onFailure { ownSheetOpen = false; textToSave = null }
+    }
+    private var textToSave: Pair<String, String>? = null
+    private val textSaveLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        ownSheetOpen = false
+        val (text, done) = textToSave ?: return@registerForActivityResult
+        textToSave = null
+        val uri = res.data?.data?.takeIf { res.resultCode == RESULT_OK } ?: return@registerForActivityResult
+        runCatching { contentResolver.openOutputStream(uri)!!.use { it.write(text.toByteArray()) } }
+            .onSuccess { snack(done) }.onFailure { snack("Couldn't save the file".t) }
+    }
+
     private var backupOpenCb: ((ByteArray?) -> Unit)? = null
     private val backupOpenLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         ownSheetOpen = false
@@ -201,7 +218,7 @@ class MainActivity : ComponentActivity(), Host {
         Browser.init(this)
         Engine.ensureAdBlocker(this)
         if (Prefs.darkenSites) window.decorView.postDelayed({ Engine.applyDarkReader() }, 1_500)
-        if (wantsLock()) locked = true
+        if (wantsLock() || Prefs.handover) locked = true
         applyRecentsPrivacy()
         // Fire mode: a fresh start (not a re-creation of a running Ark) erases everything that isn't fireproofed.
         if (Prefs.forget && savedInstanceState == null) Fire.burn()
@@ -323,11 +340,11 @@ class MainActivity : ComponentActivity(), Host {
     }
 
     private fun unlock() {
-        if (!wantsLock()) { locked = false; return }
+        if (!wantsLock() && !Prefs.handover) { locked = false; return }
         // The phone's screen lock was removed, so there's nothing to check against: let the user in.
-        if (!canAuthenticate()) { locked = false; snack(if (Prefs.appLock) "App lock is paused: your phone has no screen lock".t else "Profile lock is paused: your phone has no screen lock".t); return }
+        if (!canAuthenticate()) { locked = false; Prefs.handover = false; snack(if (Prefs.appLock) "App lock is paused: your phone has no screen lock".t else "Profile lock is paused: your phone has no screen lock".t); return }
         // One check opens both: the app lock and the lock of the profile in use.
-        authenticate(if (Prefs.appLock) "Unlock Ark".t else "Unlock %s".t(Profiles.current.name)) { ok -> if (ok) locked = false }
+        authenticate(if (Prefs.appLock || !Profiles.current.locked) "Unlock Ark".t else "Unlock %s".t(Profiles.current.name)) { ok -> if (ok) { if (Prefs.handover) snack = null; locked = false; Prefs.handover = false } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -337,6 +354,8 @@ class MainActivity : ComponentActivity(), Host {
 
     private fun handleIntent(i: Intent?) {
         i ?: return
+        // Locked to one tab: links and shortcuts from outside wait for the owner.
+        if (Browser.handover) { snack("Ark is locked to this tab".t); return }
         if (i.action in LINK_ACTIONS) openedFromIntent++
         when (i.action) {
             Intent.ACTION_VIEW -> i.dataString?.let { Browser.newTab(it) }

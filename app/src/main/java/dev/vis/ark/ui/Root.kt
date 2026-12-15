@@ -67,6 +67,7 @@ import org.mozilla.geckoview.GeckoView
 sealed interface Sheet {
     data class Search(val prefill: String = "", val private: Boolean = false, val newTab: Boolean = true) : Sheet
     data object Menu : Sheet
+    data object AddTo : Sheet
     data object Summary : Sheet
     data object Translate : Sheet
     data object Site : Sheet
@@ -109,6 +110,7 @@ fun ArkRoot(activity: MainActivity) {
     LaunchedEffect(Browser.editRequest) {
         val id = Browser.editRequest ?: return@LaunchedEffect
         Browser.editRequest = null
+        if (Browser.handover) return@LaunchedEffect
         Browser.tabs.firstOrNull { it.id == id }?.takeIf { it.id == Browser.currentId }?.let { editFailed(it) }
     }
     // New tab: Arc's search sheet, or the homepage when one is set (Settings › Home › Homepage).
@@ -205,12 +207,77 @@ fun ArkRoot(activity: MainActivity) {
             MenuAction.Hide -> { sheet = null; t?.let { Browser.pickElement(it, cs.inverseSurface.toArgb(), cs.inverseOnSurface.toArgb(), cs.primary.toArgb(), cs.onPrimary.toArgb()) } }
             MenuAction.Duplicate -> { sheet = null; t?.let { Browser.duplicate(it) } }
             MenuAction.Reopen -> { sheet = null; Browser.reopenLast() }
+            MenuAction.AddTo -> sheet = if (t != null) Sheet.AddTo else null
+            MenuAction.Saved -> { sheet = null; screen = Screen.Saved }
+            MenuAction.LockTab -> {
+                sheet = null
+                if (t == null) Unit
+                else if (!activity.canAuthenticate()) Browser.host?.snack("Set up a screen lock or fingerprint in Android settings first".t)
+                else Browser.push(Req.Confirm(
+                    "Lock to this tab?".t,
+                    "Only this page can be used until you unlock Ark with your fingerprint, face or screen lock: no other tabs, history, settings or saved passwords. Handy when you hand someone your phone.".t,
+                    "Lock tab".t,
+                ) { Prefs.handover = true; Browser.closeLoginOffer() })
+            }
+            MenuAction.ExitClear -> {
+                sheet = null
+                val n = Prefs.fireproof.size
+                Browser.push(Req.Confirm(
+                    "Clear everything and close Ark?".t,
+                    "This closes all your tabs and erases history, cookies, site data and sign-ins right now. It can't be undone.".t +
+                        if (n == 1) " Your fireproofed site stays signed in.".t else if (n > 0) " Your %s fireproofed sites stay signed in.".t(n) else "",
+                    "Exit & clear".t,
+                ) { dev.vis.ark.browser.Fire.burn { activity.finishAndRemoveTask() } })
+            }
         }
     }
+
+    // Settings › Menu & gestures: what a swipe along the bar or holding one of its buttons does.
+    fun flick(dir: Int) {
+        // Several steps can fire before the (async) thumbnail capture finishes, so step from
+        // the tab we're already heading to rather than the one still on screen.
+        val cur = Browser.current
+        val list = Browser.visibleTabs(cur?.private == true)
+        val i = list.indexOfFirst { it.id == (swipeTarget[0] ?: Browser.currentId) }
+        list.getOrNull(i + dir)?.let { target ->
+            swipeTarget[0] = target.id
+            captureThen { Browser.select(target); if (swipeTarget[0] == target.id) swipeTarget[0] = null }
+        }
+    }
+    fun gesture(action: String) {
+        val t = Browser.current
+        when (action) {
+            "next" -> flick(1)
+            "previous" -> flick(-1)
+            "menu" -> sheet = Sheet.Menu
+            "tabs" -> openSwitcher()
+            "new" -> openNew(t?.private == true)
+            "private" -> sheet = Sheet.Search(private = true)
+            "close" -> t?.let { Browser.close(it) }
+            "reopen" -> Browser.reopenLast()
+            "back" -> if (t?.canBack == true) t.session?.goBack()
+            "forward" -> if (t?.canForward == true) t.session?.goForward()
+            "reload" -> t?.let { Browser.ensureSession(it).reload() }
+            "find" -> menuAction(MenuAction.Find)
+            "share" -> t?.let { Browser.host?.share(it.title, it.url) }
+            "add" -> menuAction(MenuAction.AddTo)
+            "saved" -> menuAction(MenuAction.Saved)
+            "history" -> menuAction(MenuAction.History)
+            "downloads" -> menuAction(MenuAction.Downloads)
+        }
+    }
+
+    // Locked to one tab: whatever else was open goes away, and nothing but the page answers.
+    val handover = Browser.handover
+    LaunchedEffect(handover) { if (handover) { sheet = null; switcher = false; screen = Screen.None; finding = false } }
 
     BackHandler {
         val t = Browser.current
         when {
+            handover -> when {
+                Browser.fullscreen -> t?.session?.exitFullScreen()
+                t?.canBack == true -> t.session?.goBack()
+            }
             sheet != null -> sheet = null
             screen != Screen.None -> screen = Screen.None
             switcher -> switcher = false
@@ -228,7 +295,7 @@ fun ArkRoot(activity: MainActivity) {
 
     // Settings › Appearance › "Hide bar while scrolling": the page runs underneath the bottom bar (GeckoView's
     // dynamic toolbar), and the bar slides away as you scroll down and comes back when you scroll up.
-    val barShown = !Browser.fullscreen && !MainActivity.inPip && !(ime && sheet == null && !finding && tab != null)
+    val barShown = !handover && !Browser.fullscreen && !MainActivity.inPip && !(ime && sheet == null && !finding && tab != null)
     val collapsible = Prefs.autoHideBar && barShown
     val barPx = remember { mutableIntStateOf(0) }
     val hide = animateFloatAsState(
@@ -321,7 +388,7 @@ fun ArkRoot(activity: MainActivity) {
                 if (tab != null && tab.reader && !finding && sheet == null) ListenPill(activity, tab, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
                 // Saved logins for the focused sign-in field (Ark's password manager), above the keyboard.
                 val offer = Browser.loginOffer
-                if (offer != null && offer.tabId == tab?.id && !finding && !switcher && screen == Screen.None && sheet == null) {
+                if (offer != null && !handover && offer.tabId == tab?.id && !finding && !switcher && screen == Screen.None && sheet == null) {
                     LoginBar(offer, Modifier.align(Alignment.BottomCenter))
                 }
             }
@@ -332,23 +399,15 @@ fun ArkRoot(activity: MainActivity) {
                     tab = tab,
                     tabCount = Browser.visibleTabs(tab?.private == true).size,
                     onTabs = { openSwitcher() },
-                    onTabsLong = { tab?.let { Browser.close(it) } },
                     onNew = { openNew(tab?.private == true) },
-                    onNewLong = { sheet = Sheet.Search(private = true) },
                     onMenu = { sheet = Sheet.Menu },
-                    onSwipe = { dir ->
-                        // Several steps can fire before the (async) thumbnail capture finishes, so step from
-                        // the tab we're already heading to rather than the one still on screen.
-                        val cur = Browser.current
-                        val list = Browser.visibleTabs(cur?.private == true)
-                        val i = list.indexOfFirst { it.id == (swipeTarget[0] ?: Browser.currentId) }
-                        list.getOrNull(i + dir)?.let { target ->
-                            swipeTarget[0] = target.id
-                            captureThen { Browser.select(target); if (swipeTarget[0] == target.id) swipeTarget[0] = null }
-                        }
-                    },
+                    onSwipe = { dir -> flick(dir) },
+                    onGesture = { gesture(it) },
                 )
             }
+            if (handover && !Browser.fullscreen && !MainActivity.inPip && !ime) LockedBar(onUnlock = {
+                activity.authenticate("Unlock Ark".t) { ok -> if (ok) Prefs.handover = false }
+            })
         }
 
         // ---- Tab switcher
@@ -378,6 +437,7 @@ fun ArkRoot(activity: MainActivity) {
                 is Sheet.Search -> SearchSheetContent(activity, s.prefill, s.private, s.newTab, onDone = { sheet = null }, onBrowse = { q -> sheet = Sheet.Browse(q) })
                 is Sheet.Browse -> BrowseContent(s.query, onDone = { sheet = null })
                 Sheet.Menu -> MenuSheetContent(t, ::menuAction, onDismiss = { sheet = null })
+                Sheet.AddTo -> if (t != null) AddToContent(t, onHome = { menuAction(MenuAction.HomeScreen) }, onPdf = { menuAction(MenuAction.Pdf) }, onDone = { sheet = null })
                 Sheet.Summary -> Unit
                 Sheet.Translate -> if (t != null) TranslateContent(t, onDone = { sheet = null })
                 Sheet.Site -> if (t != null) SiteSettingsContent(t, onDone = { sheet = null })
@@ -389,7 +449,8 @@ fun ArkRoot(activity: MainActivity) {
         val ctxReq = Browser.prompts.firstOrNull() as? Req.Context
         var lastCtx by remember { mutableStateOf<Req.Context?>(null) }
         if (ctxReq != null) lastCtx = ctxReq
-        ArcSheet(ctxReq != null, onDismiss = { ctxReq?.let { Browser.pop(it) } }) {
+        LaunchedEffect(ctxReq, handover) { if (handover && ctxReq != null) Browser.pop(ctxReq) }
+        ArcSheet(ctxReq != null && !handover, onDismiss = { ctxReq?.let { Browser.pop(it) } }) {
             lastCtx?.let { r -> ContextMenuContent(r.tab, r.el, onDone = { Browser.pop(r) }) }
         }
 
@@ -406,6 +467,7 @@ fun ArkRoot(activity: MainActivity) {
                 Screen.History -> HistoryScreen(onBack = { screen = Screen.None })
                 Screen.Downloads -> DownloadsScreen(activity, onBack = { screen = Screen.None })
                 Screen.Extensions -> ExtensionsScreen(onBack = { screen = Screen.None })
+                Screen.Saved -> SavedScreen(activity, onBack = { screen = Screen.None })
                 Screen.Passwords -> PasswordsScreen(activity, onBack = { screen = Screen.Settings })
                 Screen.Ai -> AiProviderScreen(onBack = { screen = Screen.Settings })
             }
@@ -451,5 +513,19 @@ private fun ListenPill(activity: MainActivity, t: dev.vis.ark.browser.Tab, modif
                 androidx.compose.material3.IconButton(onClick = { L.stop() }) { MIcon(Sym.Close, "Stop".t, tint = cs.onPrimaryContainer) }
             }
         }
+    }
+}
+
+/** Takes the bottom bar's place while Ark is locked to one tab. */
+@Composable
+private fun LockedBar(onUnlock: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().background(cs.surfaceContainer).navigationBarsPadding().padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MIcon(Sym.Lock, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
+        androidx.compose.material3.Text("Locked to this tab".t, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp).weight(1f))
+        androidx.compose.material3.TextButton(onClick = onUnlock) { androidx.compose.material3.Text("Unlock".t) }
     }
 }

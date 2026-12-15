@@ -138,8 +138,9 @@ object Media {
             playing = false
             if (!pausedForFocus) abandonFocus()
             update()
+            if (!pausedForFocus) Browser.mediaIdle(t)
         }
-        override fun onStop(s: GeckoSession, m: GeckoMedia) { if (gecko === m) release() }
+        override fun onStop(s: GeckoSession, m: GeckoMedia) { if (gecko === m) release(); Browser.mediaIdle(t) }
 
         override fun onPositionState(s: GeckoSession, m: GeckoMedia, st: GeckoMedia.PositionState) {
             if (gecko !== m) return
@@ -157,6 +158,8 @@ object Media {
      * Whether [t] must stay alive for its media: always while it plays, and (unless memory is short,
      * [pressure]) while it's paused with something still loaded to resume.
      */
+    fun playsIn(t: Tab): Boolean = tab === t && (playing || pausedForFocus)
+
     fun holds(t: Tab, pressure: Boolean): Boolean = tab === t && (playing || pausedForFocus || (!pressure && gecko != null))
 
     private fun hostOf(u: String) = runCatching { android.net.Uri.parse(u).host?.removePrefix("www.") }.getOrNull().orEmpty()

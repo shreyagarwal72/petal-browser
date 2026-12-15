@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import dev.vis.ark.browser.Tab
+import dev.vis.ark.data.Gestures
 import kotlin.math.abs
 
 @Composable
@@ -62,16 +63,22 @@ fun BottomBar(
     tab: Tab?,
     tabCount: Int,
     onTabs: () -> Unit,
-    onTabsLong: () -> Unit,
     onNew: () -> Unit,
-    onNewLong: () -> Unit,
     onMenu: () -> Unit,
     onSwipe: (Int) -> Unit,
+    onGesture: (String) -> Unit,
     hidden: () -> Float = { 0f },
     onBarHeight: (Int) -> Unit = {},
 ) {
     val cs = MaterialTheme.colorScheme
     val private = tab?.private == true
+    // What swiping along the bar and holding its buttons does is the user's choice (Settings › Menu & gestures).
+    val gesture by androidx.compose.runtime.rememberUpdatedState(onGesture)
+    val holdTabs = Gestures.of(Gestures.Slot.HoldTabs)
+    val holdNew = Gestures.of(Gestures.Slot.HoldNew)
+    val holdMenu = Gestures.of(Gestures.Slot.HoldMenu)
+    // On a phone held sideways the bar is lower, to leave the page more of what little height there is.
+    val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
     val bg by animateColorAsState(if (private) cs.tertiaryContainer else cs.surfaceContainer, label = "bar")
     Column(
         Modifier
@@ -82,8 +89,8 @@ fun BottomBar(
                 detectDragGestures(
                     onDragStart = { dx = 0f; dy = 0f },
                     onDragEnd = {
-                        if (dy < -60 && abs(dy) > abs(dx)) onMenu()
-                        else if (abs(dx) > 110 && abs(dx) > abs(dy)) onSwipe(if (dx < 0) 1 else -1)
+                        if (dy < -60 && abs(dy) > abs(dx)) gesture(Gestures.of(Gestures.Slot.Up))
+                        else if (abs(dx) > 110 && abs(dx) > abs(dy)) gesture(Gestures.of(if (dx < 0) Gestures.Slot.Left else Gestures.Slot.Right))
                     },
                 ) { change, drag -> change.consume(); dx += drag.x; dy += drag.y }
             }
@@ -107,7 +114,7 @@ fun BottomBar(
             if (tab != null) LoadingEdge(tab, if (private) cs.onTertiaryContainer else cs.primary)
         }
         Row(
-            Modifier.fillMaxWidth().height(82.dp).padding(horizontal = 24.dp),
+            Modifier.fillMaxWidth().height(if (low) 60.dp else 82.dp).padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -118,7 +125,7 @@ fun BottomBar(
             val scope = rememberCoroutineScope()
             Box(
                 Modifier
-                    .size(60.dp)
+                    .size(if (low) 52.dp else 60.dp)
                     .pointerInput(Unit) {
                         val step = 44.dp.toPx()
                         var acc = 0f
@@ -138,12 +145,12 @@ fun BottomBar(
                         }
                     }
                     .clip(CircleShape)
-                    .combinedClickable(onClickLabel = "Show tabs".t, onLongClickLabel = "Close this tab".t, onClick = onTabs, onLongClick = onTabsLong)
+                    .combinedClickable(onClickLabel = "Show tabs".t, onLongClickLabel = Gestures.label(holdTabs), onClick = onTabs, onLongClick = { gesture(holdTabs) })
                     .clearAndSetSemantics {
                         role = androidx.compose.ui.semantics.Role.Button
                         contentDescription = if (tabCount == 1) "Tabs, 1 open".t else "Tabs, %s open".t(tabCount)
                         onClick("Show tabs".t) { onTabs(); true }
-                        onLongClick("Close this tab".t) { onTabsLong(); true }
+                        onLongClick(Gestures.label(holdTabs)) { gesture(holdTabs); true }
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -155,15 +162,18 @@ fun BottomBar(
 
             Box(
                 Modifier
-                    .width(118.dp).height(58.dp)
+                    .width(118.dp).height(if (low) 46.dp else 58.dp)
                     .clip(CircleShape)
                     .background(if (private) cs.tertiary else cs.surfaceContainerHighest)
-                    .combinedClickable(onClickLabel = "New tab".t, onLongClickLabel = "New private tab".t, onClick = onNew, onLongClick = onNewLong),
+                    .combinedClickable(onClickLabel = "New tab".t, onLongClickLabel = Gestures.label(holdNew), onClick = onNew, onLongClick = { gesture(holdNew) }),
                 contentAlignment = Alignment.Center,
             ) { MIcon(Sym.Add, "New tab".t, Modifier.size(34.dp), tint = if (private) cs.onTertiary else cs.onSurface) }
 
             Box(
-                Modifier.size(60.dp).clip(CircleShape).combinedClickable(onClick = onMenu),
+                Modifier.size(if (low) 52.dp else 60.dp).clip(CircleShape).combinedClickable(
+                    onClick = onMenu, onLongClickLabel = Gestures.label(holdMenu).takeIf { holdMenu != "none" },
+                    onLongClick = if (holdMenu == "none") null else ({ gesture(holdMenu) }),
+                ),
                 contentAlignment = Alignment.Center,
             ) { MIcon(Sym.KeyboardArrowUp, "Menu".t, Modifier.size(36.dp), tint = if (private) cs.onTertiaryContainer else cs.onSurface) }
         }

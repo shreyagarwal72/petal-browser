@@ -439,6 +439,7 @@ fun SiteSettingsContent(tab: Tab, onDone: () -> Unit) {
     LaunchedEffect(tab.url, refresh) {
         Engine.runtime.storageController.getPermissions(tab.url, tab.private).accept { perms = it?.filter { p -> p.permission != PermissionDelegate.PERMISSION_TRACKING } ?: emptyList() }
     }
+    val scope = rememberCoroutineScope()
     val sec = tab.security
     Column(Modifier.heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -525,6 +526,18 @@ fun SiteSettingsContent(tab: Tab, onDone: () -> Unit) {
                 dev.vis.ark.data.Prefs.clearHidden(tab.host); Engine.pushCurtain(); tab.session?.reload()
                 Browser.host?.snack("Showing everything on %s again".t(tab.host))
                 onDone()
+            }
+        }
+
+        // Parts of this site that can be switched off for good (YouTube's Shorts, recommendations…).
+        val focus = dev.vis.ark.data.SiteFocus.optionsFor(site)
+        if (focus.isNotEmpty()) {
+            SectionLabel("Distractions".t)
+            focus.forEachIndexed { i, o ->
+                ToggleRow(o.label(), dev.vis.ark.data.SiteFocus.isOn(o), i, focus.size) { on ->
+                    dev.vis.ark.data.SiteFocus.set(o, on); Engine.pushCurtain()
+                    scope.launch { delay(400); tab.session?.reload() }
+                }
             }
         }
 
@@ -619,6 +632,9 @@ fun ContextMenuContent(tab: Tab, el: GeckoSession.ContentDelegate.ContextElement
                     Browser.newTab(link, tab.private, select = false, parent = tab); Browser.host?.snack("Opened in background".t)
                 })
                 if (!tab.private) add(Triple(Sym.VisibilityOff, "Open in private tab".t) { Browser.newTab(link, true) })
+                if (dev.vis.ark.data.Saved.find(link, true) == null) add(Triple(Sym.Bookmark, "Add to reading list".t) {
+                    dev.vis.ark.data.Saved.toggle(link, el.linkText?.trim().orEmpty(), true); Browser.host?.snack("Added to your reading list".t)
+                })
                 add(Triple(Sym.Link, "Copy link".t) { copy(link) })
                 add(Triple(Sym.Share, "Share link".t) { Browser.host?.share(el.linkText, link) })
                 add(Triple(Sym.Download, "Download link".t) { Downloads.fetch(Browser.app, link, tab.url, tab.private) })

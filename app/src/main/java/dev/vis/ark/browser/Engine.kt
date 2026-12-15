@@ -254,6 +254,16 @@ object Engine {
         }
     }
 
+    /**
+     * uBlock Origin's own page for adding its cookie notice list (uBO offers it, but leaves it off). Only the user can
+     * turn a list on, so this is one tap on its Subscribe button. Null while the ad blocker isn't running.
+     */
+    fun cookieListPage(): String? {
+        val base = adBlocker?.takeIf { it.metaData.enabled }?.metaData?.optionsPageUrl?.takeIf { it.startsWith("moz-extension://") } ?: return null
+        val list = java.net.URLEncoder.encode("https://ublockorigin.github.io/uAssets/thirdparties/easylist-cookies.txt", "UTF-8")
+        return "moz-extension://" + base.substringAfter("://").substringBefore('/') + "/asset-viewer.html?url=$list&title=EasyList%20%E2%80%93%20Cookie%20Notices&subscribe=1"
+    }
+
     fun setAdBlock(ctx: Context, on: Boolean) {
         Prefs.adBlock = on
         val ext = adBlocker
@@ -433,7 +443,9 @@ object Engine {
     /** Hands the per-site lists of hidden elements to the helper extension, which injects them before a page draws. */
     fun pushCurtain() {
         val rules = org.json.JSONObject()
-        Prefs.hiddenAll().forEach { (host, list) -> if (list.isNotEmpty()) rules.put(host, org.json.JSONArray(list)) }
+        val all = HashMap<String, List<String>>(dev.vis.ark.data.SiteFocus.rules())
+        Prefs.hiddenAll().forEach { (host, list) -> all[host] = all[host].orEmpty() + list }
+        all.forEach { (host, list) -> if (list.isNotEmpty()) rules.put(host, org.json.JSONArray(list)) }
         Fire.post(org.json.JSONObject().put("type", "curtain").put("rules", rules))
     }
 
