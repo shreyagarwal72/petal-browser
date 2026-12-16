@@ -1,0 +1,25 @@
+name: Petal Browser (Ark Fork) CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build arm64 Debug APK
+        run: ./gradlew assembleArm64Debug --stacktrace
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: petal-ark-arm64-debug-apk
+          path: app/build/outputs/apk/arm64/debug/app-arm64-debug.apk

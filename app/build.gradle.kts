@@ -29,12 +29,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.vis.ark"
+        applicationId = "com.petal.browser"
         minSdk = 26
         targetSdk = 36
         versionCode = 45
         versionName = "1.14.1"
-        buildConfigField("String", "UPDATE_REPO", "\"visiuun/ark-browser\"")
+        buildConfigField("String", "UPDATE_REPO", "\"shreyagarwal72/ark-browser\"")
         // SHA-256 of Ark's release signing certificate. The updater won't install an APK signed with anything else,
         // even one that came from the right GitHub repository.
         buildConfigField("String", "UPDATE_CERT_SHA256", "\"43686640ccf63073fb45e642d1d5e2fab7ac8672d00fbb0e5f046c2632f5f890\"")
