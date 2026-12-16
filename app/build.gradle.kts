@@ -29,7 +29,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.petal.browser"
+        applicationId = "com.petal.browser.ark"
         minSdk = 26
         targetSdk = 36
         versionCode = 45
