@@ -33,7 +33,7 @@ import dev.vis.ark.data.HistoryStore
 import dev.vis.ark.data.Prefs
 import dev.vis.ark.data.Profiles
 import dev.vis.ark.ui.ArkRoot
-import dev.vis.ark.ui.ArkTheme
+import dev.vis.ark.ui.theme.PetalTheme
 import dev.vis.ark.ui.Snack
 import java.io.File
 
@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity(), Host {
         Perf.mark("browser")
         if (Perf.on) window.decorView.post { Perf.mark("firstFrame") }
         setContent {
-            ArkTheme {
+            PetalTheme {
                 // Locked: nothing of the browser is composed at all, so no page, sheet or dialog can show through.
                 if (!locked) ArkRoot(this)
                 androidx.compose.animation.AnimatedVisibility(
